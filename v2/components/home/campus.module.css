@@ -1,0 +1,107 @@
+/* One turn is 48 seconds: day, sunset, night, sunrise. Only opacity and movement change, which the
+   graphics card does by itself. Without animation the scene rests at night. */
+.scene {
+  --turn: 48s;
+  overflow: hidden;
+  container-type: size;
+}
+.scene * {
+  animation-play-state: paused !important;
+}
+.scene[data-live="true"] * {
+  animation-play-state: running !important;
+}
+
+.sky, .layer, .path, .stars, .clouds {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.day { background: linear-gradient(#3f8fd2, #8fc8ee 45%, #d3ecf8 75%); }
+.dusk { opacity: 0; background: linear-gradient(#5b3f7d, #c65b6e 9%, #f58a4b 18%, #ffc67d 30%); }
+.night { background: radial-gradient(ellipse 75% 60% at 50% 70%, #f9731647, transparent), linear-gradient(#0a1120, #14213d 70%); }
+
+/* Covers the scene like object-fit: cover, anchored to the bottom, so every layer lines up. */
+.stage {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100cqw, 100cqh * 1690 / 1190);
+  aspect-ratio: 1690 / 1190;
+  transform: translateX(-50%);
+}
+.layer { max-width: none; }
+.pitch {
+  position: absolute;
+  left: 0;
+  top: calc(930 / 1190 * 100%);
+  width: 100%;
+  height: calc(260 / 1190 * 100%);
+  filter: brightness(0.72) saturate(0.9);
+}
+
+/* The path is as large as the stage, so moving it by a percentage moves its body across the drawing. */
+.path { opacity: 0; }
+.sun, .moon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.sun { width: 6%; background: #fff3c4; box-shadow: 0 0 40px 18px #ffe08a99, 0 0 120px 60px #ffd06a55; }
+.moon { width: 4%; background: radial-gradient(circle at 35% 35%, #fff 0 12%, #e8edf7 50%, #c5cee0); box-shadow: 0 0 50px 14px #cfdcff44; }
+.moonPath { opacity: 1; transform: translate(56%, 9%); }
+
+.clouds { opacity: 0.18; }
+.cloud { position: absolute; left: 0; width: 13%; }
+.cloud:nth-child(1) { top: 3%; }
+.cloud:nth-child(2) { top: 10%; width: 9%; opacity: 0.8; }
+.cloud:nth-child(3) { top: 6%; width: 16%; opacity: 0.9; }
+.cloud:nth-child(4) { top: 14%; width: 8%; opacity: 0.7; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .night, .nightCampus, .stars { animation: night var(--turn) linear infinite; }
+  .dusk { animation: dusk var(--turn) linear infinite; }
+  .lightsEarly { animation: lights-early var(--turn) linear infinite; }
+  .lightsLate { animation: lights-late var(--turn) linear infinite; }
+  .pitch { animation: pitch var(--turn) linear infinite; }
+  .sunPath { animation: sun var(--turn) linear infinite; }
+  .moonPath { animation: moon var(--turn) linear infinite; }
+  .clouds { animation: clouds var(--turn) linear infinite; }
+  .cloud { animation: drift 110s linear infinite; }
+  .cloud:nth-child(2) { animation-duration: 150s; animation-delay: -95s; }
+  .cloud:nth-child(3) { animation-duration: 130s; animation-delay: -50s; }
+  .cloud:nth-child(4) { animation-duration: 170s; animation-delay: -125s; }
+  .cloud:nth-child(1) { animation-delay: -30s; }
+  .twinkle { transform: scaleX(-1); animation: twinkle 3.4s ease-in-out infinite alternate; }
+}
+
+@keyframes night { 0%, 34% { opacity: 0; } 46%, 77% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes dusk { 0%, 21% { opacity: 0; } 32%, 46% { opacity: 1; } 47%, 76% { opacity: 0; } 77%, 88% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes lights-early { 0%, 34% { opacity: 0; } 39%, 82% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes lights-late { 0%, 40% { opacity: 0; } 46%, 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes pitch { 0%, 34% { filter: brightness(1) saturate(1); } 46%, 77% { filter: brightness(0.72) saturate(0.9); } 88%, 100% { filter: brightness(1) saturate(1); } }
+@keyframes clouds { 0%, 28% { opacity: 0.95; } 44%, 78% { opacity: 0.12; } 94%, 100% { opacity: 0.95; } }
+@keyframes drift { from { transform: translateX(-130%); } to { transform: translateX(1300%); } }
+@keyframes twinkle { from { opacity: 0.15; } to { opacity: 0.9; } }
+@keyframes sun {
+  0% { opacity: 1; transform: translate(66%, 7%); }
+  20% { transform: translate(77%, 9%); }
+  34% { transform: translate(85%, 17%); }
+  42% { opacity: 1; transform: translate(89%, 28%); }
+  43%, 79% { opacity: 0; transform: translate(89%, 30%); }
+  80% { opacity: 0; transform: translate(40%, 30%); }
+  81% { opacity: 1; transform: translate(40%, 29%); }
+  90% { transform: translate(50%, 13%); }
+  100% { opacity: 1; transform: translate(66%, 7%); }
+}
+@keyframes moon {
+  0%, 40% { opacity: 0; transform: translate(40%, 27%); }
+  44% { opacity: 1; transform: translate(43%, 19%); }
+  60% { transform: translate(56%, 8%); }
+  76% { opacity: 1; transform: translate(72%, 10%); }
+  82%, 100% { opacity: 0; transform: translate(77%, 14%); }
+}

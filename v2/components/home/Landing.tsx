@@ -4,6 +4,7 @@ import React, { useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import CampusScene from "./CampusScene";
 import { Departments, GiveBack, Numbers, Questions, Stories, UpcomingEvents, Uses } from "./Sections";
 import type { HomeFacts } from "@/lib/home";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
@@ -210,7 +211,7 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
 
       {/* FOOTER CALL TO ACTION */}
       {/* Clean edges at the top and bottom, no fade. */}
-      <section className="bg-[#0f172a] text-white relative overflow-hidden py-14 lg:py-24">
+      <section className="bg-[#0f172a] text-white relative overflow-hidden pt-14 lg:py-24">
         <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:28px_28px] opacity-10" />
         <div className="page-width relative z-10">
           <div className="lg:w-1/2">
@@ -241,13 +242,8 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
             </div>
           </div>
         </div>
-        {/* No frame: the masks fade the drawing into the section on the sides that touch it. */}
-        <img
-          src="/assets/images/campus.svg"
-          alt="Drawing of the UIU campus and football field in the evening"
-          loading="lazy"
-          className="relative lg:absolute lg:inset-y-0 lg:right-0 w-full lg:w-[64%] h-80 sm:h-[460px] lg:h-full -mt-10 lg:mt-0 object-cover object-bottom [mask-image:linear-gradient(to_bottom,transparent,#000_35%,#000_80%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent_2%,#000_34%),linear-gradient(to_bottom,transparent,#000_22%,#000_84%,transparent)] lg:[mask-composite:intersect] pointer-events-none"
-        />
+        {/* On a wide screen its left edge fades into the text side. */}
+        <CampusScene className="relative lg:absolute lg:inset-y-0 lg:right-0 w-full lg:w-[64%] h-80 sm:h-[460px] lg:h-full mt-10 lg:mt-0 [mask-image:linear-gradient(to_bottom,transparent,#000_14%)] lg:[mask-image:linear-gradient(to_right,transparent_20%,#000_52%)] 2xl:[mask-image:linear-gradient(to_right,transparent_4%,#000_40%)] pointer-events-none" />
       </section>
 
       <Footer />
