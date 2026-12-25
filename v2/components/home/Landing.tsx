@@ -42,22 +42,62 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isHeld, setIsHeld] = useState(false);
 
+  const frame = useRef(0);
+  const release = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  /** A card fades as it leaves the row and comes back as it enters. */
+  const fade = useCallback(() => {
+    const row = scrollRef.current;
+    if (!row) return;
+    const edge = row.getBoundingClientRect();
+    for (const card of Array.from(row.children) as HTMLElement[]) {
+      const box = card.getBoundingClientRect();
+      const shown = (Math.min(box.right, edge.right) - Math.max(box.left, edge.left)) / box.width;
+      card.style.opacity = String(Math.min(1, Math.max(0, shown * 1.02)));
+    }
+  }, []);
+
+  const stop = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    if (scrollRef.current) scrollRef.current.style.scrollSnapType = "";
+  }, []);
+
   // The list is shown three times. Before the end of a copy is reached, jump back by exactly
   // one copy, which looks identical, so the row never runs out in either direction.
   const step = useCallback((direction: 1 | -1) => {
     const row = scrollRef.current;
     if (!row) return;
-    const [first, second] = row.children as unknown as HTMLElement[];
-    const card = second.offsetLeft - first.offsetLeft;
+    cancelAnimationFrame(frame.current);
+    const [first, second] = Array.from(row.children) as HTMLElement[];
+    const card = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
     const copy = card * (row.children.length / 3);
+    row.style.scrollSnapType = "none"; // Snapping would fight the movement below.
     if (direction === 1 && row.scrollLeft >= copy * 2 - 5) row.scrollLeft -= copy;
     if (direction === -1 && row.scrollLeft < card) row.scrollLeft += copy;
-    row.scrollBy({ left: direction * card, behavior: "smooth" });
+    const from = row.scrollLeft;
+    const to = (Math.round(from / card) + direction) * card;
+    const length = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700;
+    const begin = performance.now();
+    const move = (now: number) => {
+      const t = length ? Math.min(1, Math.max(0, now - begin) / length) : 1;
+      row.scrollLeft = from + (to - from) * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+      if (t < 1) frame.current = requestAnimationFrame(move);
+      else row.style.scrollSnapType = "";
+    };
+    frame.current = requestAnimationFrame(move);
   }, []);
 
   useEffect(() => {
+    fade();
+    window.addEventListener("resize", fade);
+    return () => { window.removeEventListener("resize", fade); cancelAnimationFrame(frame.current); clearTimeout(release.current); };
+  }, [fade]);
+
+  useEffect(() => {
     if (isHeld || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => { if (!document.hidden) step(1); }, 1400);
+    // A phone shows one card at a time, so it needs longer to be read.
+    const pause = window.matchMedia("(max-width: 639px)").matches ? 2400 : 1400;
+    const timer = setInterval(() => { if (!document.hidden) step(1); }, pause);
     return () => clearInterval(timer);
   }, [isHeld, step]);
 
@@ -99,9 +139,9 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
       </section>
 
       {/* FEATURED ALUMNI */}
-      <section className="py-24 bg-white relative overflow-hidden">
+      <section className="pt-14 pb-8 lg:pt-20 lg:pb-12 bg-white relative overflow-hidden">
         <div className="page-width">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-10">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-5">
             <div className="space-y-4 text-left">
                <div className="text-[#f97316] font-black uppercase tracking-[0.3em] text-[11px]">
                   Global Footprint
@@ -114,6 +154,10 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
             ref={scrollRef}
             onPointerEnter={(e) => { if (e.pointerType === "mouse") setIsHeld(true); }}
             onPointerLeave={() => setIsHeld(false)}
+            onScroll={fade}
+            onTouchStart={() => { clearTimeout(release.current); stop(); setIsHeld(true); }}
+            onTouchEnd={() => { release.current = setTimeout(() => setIsHeld(false), 2000); }}
+            onTouchCancel={() => { release.current = setTimeout(() => setIsHeld(false), 2000); }}
             onFocus={() => setIsHeld(true)}
             onBlur={() => setIsHeld(false)}
             className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory py-4"
@@ -166,7 +210,7 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
 
       {/* FOOTER CALL TO ACTION */}
       {/* Clean edges at the top and bottom, no fade. */}
-      <section className="bg-[#0f172a] text-white relative overflow-hidden py-20 lg:py-32">
+      <section className="bg-[#0f172a] text-white relative overflow-hidden py-14 lg:py-24">
         <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:28px_28px] opacity-10" />
         <div className="page-width relative z-10">
           <div className="lg:w-1/2">

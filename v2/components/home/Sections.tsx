@@ -37,7 +37,7 @@ const USES = [
 
 export function Uses() {
   return (
-    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-28">
+    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-14 lg:py-20">
       <div className="page-width grid lg:grid-cols-[2fr_3fr] gap-12 xl:gap-20">
         <div className="lg:sticky lg:top-32 self-start">
           <h2 className={heading}>What you can do here</h2>
@@ -64,9 +64,9 @@ export function Uses() {
 
 export function UpcomingEvents({ facts }: { facts: HomeFacts }) {
   return (
-    <section className="bg-white py-24">
+    <section className="bg-white py-12 lg:py-16">
       <div className="page-width">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8 lg:mb-10">
           <div>
             <h2 className={heading}>Upcoming events</h2>
             <p className={lead}>Reunions, talks and workshops for UIU alumni and students.</p>
@@ -115,9 +115,9 @@ const STORIES = [
 
 export function Stories() {
   return (
-    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-28">
+    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-14 lg:py-20">
       <div className="page-width">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8 lg:mb-10">
           <div>
             <h2 className={heading}>Alumni stories</h2>
             <p className={lead}>How three graduates got from UIU to where they are now.</p>
@@ -156,11 +156,11 @@ const GIVE = [
 
 export function GiveBack() {
   return (
-    <section className="bg-white py-24">
+    <section className="bg-white py-12 lg:py-16">
       <div className="page-width">
         <h2 className={heading}>Give something back</h2>
         <p className={lead}>A short message from you can change where a student ends up.</p>
-        <ul className="grid md:grid-cols-3 gap-10 xl:gap-16 mt-14">
+        <ul className="grid md:grid-cols-3 gap-10 xl:gap-16 mt-8 lg:mt-10">
           {GIVE.map(({ icon: Icon, title, text, action, href }) => (
             <li key={title} className="border-t-2 border-[#f97316] pt-7 flex flex-col">
               <Icon size={26} className="text-[#0f172a]" />
@@ -177,11 +177,11 @@ export function GiveBack() {
 
 export function Departments() {
   return (
-    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-28">
+    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-14 lg:py-20">
       <div className="page-width">
         <h2 className={heading}>Find your department</h2>
         <p className={lead}>Go straight to the people who sat in the same classes.</p>
-        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-x-10 gap-y-14 mt-14">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-x-10 gap-y-10 mt-8 lg:mt-10">
           {SCHOOLS.map((school) => (
             <div key={school.name}>
               <h3 className="text-xl font-bold tracking-tight text-[#0f172a] leading-snug pb-4 border-b-2 border-[#f97316] xl:min-h-[4.6rem] flex items-end">{school.name}</h3>
@@ -220,7 +220,7 @@ const QUESTIONS = [
 
 export function Questions() {
   return (
-    <section className="bg-white py-24 lg:py-28">
+    <section className="bg-white py-12 lg:py-16">
       <div className="page-width grid lg:grid-cols-[2fr_3fr] gap-14 xl:gap-20 items-start">
         <div className="lg:sticky lg:top-32">
           <h2 className={heading}>Questions and answers</h2>

@@ -9,10 +9,10 @@ const BENEFITS = [
 
 function Logo() {
   return (
-    <Link href="/" className="inline-flex items-center gap-4 hover:opacity-80 transition-opacity" aria-label="LinkedUIU home">
-      <img src="/assets/images/uiu_logo_tight.webp" alt="UIU" className="h-9 w-auto brightness-0 invert" />
-      <span className="w-px h-6 bg-white/20" />
-      <img src="/assets/images/linkuiu_logo_tight.webp" alt="LinkedUIU" className="h-9 w-auto brightness-0 invert" />
+    <Link href="/" className="self-start inline-flex items-center gap-4 rounded-2xl bg-white px-5 py-3 shadow-lg hover:opacity-90 transition-opacity" aria-label="LinkedUIU home">
+      <img src="/assets/images/uiu_logo_tight.webp" alt="UIU" className="h-9 w-auto" />
+      <span className="w-px h-6 bg-slate-200" />
+      <img src="/assets/images/linkuiu_logo_tight.webp" alt="LinkedUIU" className="h-9 w-auto" />
     </Link>
   );
 }
