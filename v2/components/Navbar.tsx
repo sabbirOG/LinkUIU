@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
+import useSWR from "swr";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Menu, X, Search, User, Briefcase, Calendar, ArrowRight, History, Command, LogOut } from "lucide-react";
+import { Bell, Menu, X, Search, User, Briefcase, Calendar, ArrowRight, History, Command, LogOut } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { searchAll } from "@/lib/api";
+import { useDebounced } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
+
+const NO_RESULTS = { alumni: [], jobs: [], events: [] };
 
 const navLinks = [
   { name: "Activity Feed", href: "/dashboard" },
@@ -21,22 +26,17 @@ const navLinks = [
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { alumni, jobs, events, signOut } = useGlobalStore();
+  const { currentUser, signOut } = useGlobalStore();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Physical Search Logic
-  const searchResults = useMemo(() => {
-    if (!searchQuery.trim()) return { alumni: [], jobs: [], events: [] };
-    const q = searchQuery.toLowerCase();
-    return {
-      alumni: alumni.filter(a => a.name.toLowerCase().includes(q) || (a.dept?.toLowerCase() || "").includes(q)).slice(0, 3) as any[],
-      jobs: jobs.filter(j => j.title.toLowerCase().includes(q) || j.company.toLowerCase().includes(q)).slice(0, 3) as any[],
-      events: events.filter(e => e.title.toLowerCase().includes(q)).slice(0, 3) as any[]
-    };
-  }, [searchQuery, alumni, jobs, events]);
+  const q = useDebounced(searchQuery.trim());
+  const { data: searchResults = NO_RESULTS, isLoading: isSearching, error: searchError } = useSWR(
+    searchOpen && currentUser && q.length > 1 ? ["search", q] : null, () => searchAll(q), { revalidateOnFocus: false });
+  const resultCount = searchResults.alumni.length + searchResults.jobs.length + searchResults.events.length;
+  const goTo = (path: string) => { router.push(path); setSearchOpen(false); };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -73,16 +73,16 @@ export default function Navbar() {
             : "bg-transparent py-5"
         )}
       >
-        <div className="container mx-auto px-6 h-full flex items-center justify-between">
+        <div className="container mx-auto px-6 h-full flex items-center justify-between gap-4">
           
           {/* Left Side: Logo Duo */}
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-4 hover:opacity-90 transition-opacity">
+          <div className="flex items-center gap-6 lg:gap-2 xl:gap-6 shrink-0">
+            <Link href="/" className="flex items-center gap-4 lg:gap-2 xl:gap-4 shrink-0 hover:opacity-90 transition-opacity">
               <img 
                 src="/assets/images/uiu_logo.png" 
                 alt="UIU" 
                 className={cn(
-                  "h-8 transition-all duration-300",
+                  "h-8 w-auto max-w-none transition-all duration-300",
                   !isScrolled && "brightness-0 invert"
                 )} 
               />
@@ -91,14 +91,14 @@ export default function Navbar() {
                 src="/assets/images/linkuiu_logo.png" 
                 alt="LinkedUIU" 
                 className={cn(
-                  "h-5 transition-all duration-300",
+                  "h-5 w-auto max-w-none transition-all duration-300",
                   !isScrolled && "brightness-0 invert"
                 )} 
               />
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-1 ml-4 text-sm">
+            <nav className="hidden lg:flex items-center gap-1 lg:gap-0 xl:gap-1 ml-4 lg:ml-1 xl:ml-4 text-sm">
               {navLinks.slice(1, 8).map((link) => {
                 const isActive = pathname === link.href;
                 return (
@@ -106,7 +106,7 @@ export default function Navbar() {
                     key={link.name} 
                     href={link.href} 
                     className={cn(
-                      "px-4 py-2 font-black transition-all text-[10px] uppercase tracking-[0.2em]",
+                      "px-2 2xl:px-4 py-2 font-black transition-all text-[10px] uppercase tracking-wide xl:tracking-widest 2xl:tracking-[0.2em] whitespace-nowrap",
                       isActive 
                         ? (isScrolled ? "text-[#f97316]" : "text-[#f97316]")
                         : (isScrolled ? "text-slate-400 hover:text-slate-900" : "text-white/70 hover:text-white")
@@ -120,11 +120,12 @@ export default function Navbar() {
           </div>
 
           {/* Right Side: Search & Profile */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 lg:gap-2 2xl:gap-4 shrink-0">
             
             {/* Professional Search Trigger */}
             <button 
               onClick={() => setSearchOpen(true)}
+              aria-label="Search"
               className={cn(
                 "hidden md:flex items-center gap-3 px-4 py-2 border rounded-xl transition-all duration-300 group",
                 isScrolled 
@@ -133,7 +134,7 @@ export default function Navbar() {
               )}
             >
               <Search size={14} className="group-hover:scale-110 transition-transform text-[#f97316]" />
-              <span className="text-[10px] font-black uppercase tracking-widest lg:inline hidden">Search Node</span>
+              <span className="text-[10px] font-black uppercase tracking-widest 2xl:inline hidden whitespace-nowrap">Search Node</span>
               <div className={cn(
                 "h-5 px-1.5 rounded flex items-center justify-center text-[10px] font-black border",
                 isScrolled ? "bg-white border-slate-200 text-slate-300" : "bg-black/20 border-white/10 text-white/20"
@@ -145,7 +146,7 @@ export default function Navbar() {
             <Link 
               href="/dashboard"
               className={cn(
-                "hidden sm:flex px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all active:scale-95 shadow-xl",
+                "hidden sm:flex whitespace-nowrap px-6 lg:px-4 2xl:px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all active:scale-95 shadow-xl",
                 isScrolled 
                   ? "bg-slate-900 text-white hover:bg-black" 
                   : "bg-[#f97316] text-white hover:shadow-orange-500/20"
@@ -154,9 +155,25 @@ export default function Navbar() {
               Enter Feed
             </Link>
 
+            {currentUser && (
+              <button
+                onClick={signOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className={cn(
+                  "hidden lg:flex h-10 w-10 items-center justify-center rounded-xl transition-all border shrink-0 hover:text-red-500",
+                  isScrolled ? "bg-white text-slate-400 border-slate-200" : "bg-white/10 text-white border-white/20"
+                )}
+              >
+                <LogOut size={16} strokeWidth={3} />
+              </button>
+            )}
+
             {/* Mobile Menu Button */}
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Menu"
+              aria-expanded={mobileMenuOpen}
               className={cn(
                 "lg:hidden h-10 w-10 flex items-center justify-center rounded-xl transition-all border shrink-0",
                 isScrolled 
@@ -208,12 +225,12 @@ export default function Navbar() {
                           </h4>
                           <div className="space-y-2">
                              {searchResults.alumni.map(person => (
-                               <button key={person.id} onClick={() => { router.push(`/dashboard/profile/${person.id}`); setSearchOpen(false); }} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
+                               <button key={person.id} onClick={() => goTo(`/dashboard/profile/${person.id}`)} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
                                   <div className="flex items-center gap-4">
                                      <div className="h-12 w-12 bg-slate-900 rounded-xl flex items-center justify-center font-black text-white group-hover:bg-[#f97316] transition-all">{person.name.charAt(0)}</div>
                                      <div className="text-left">
                                         <p className="text-sm font-black text-slate-900 tracking-tight">{person.name}</p>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{person.job} · {person.company}</p>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{[person.job, person.company].filter(Boolean).join(" · ") || person.dept}</p>
                                      </div>
                                   </div>
                                   <ArrowRight size={16} className="text-slate-200 opacity-0 group-hover:opacity-100 group-hover:translate-x-2 transition-all" />
@@ -231,7 +248,7 @@ export default function Navbar() {
                           </h4>
                           <div className="space-y-2">
                              {searchResults.jobs.map(job => (
-                               <button key={job.id} onClick={() => { router.push(`/dashboard/jobs`); setSearchOpen(false); }} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
+                               <button key={job.id} onClick={() => goTo("/dashboard/jobs")} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
                                   <div className="flex items-center gap-4">
                                      <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-300 group-hover:bg-orange-50 group-hover:text-[#f97316] transition-all"><Briefcase size={20} /></div>
                                      <div className="text-left">
@@ -245,14 +262,39 @@ export default function Navbar() {
                           </div>
                         </div>
                       )}
+                      {/* Event Results */}
+                      {searchResults.events.length > 0 && (
+                        <div>
+                          <h4 className="text-[9px] font-black uppercase tracking-[0.3em] text-[#f97316] px-3 mb-3">
+                             Institutional Events
+                          </h4>
+                          <div className="space-y-2">
+                             {searchResults.events.map(event => (
+                               <button key={event.id} onClick={() => goTo("/dashboard/events")} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
+                                  <div className="flex items-center gap-4">
+                                     <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-300 group-hover:bg-orange-50 group-hover:text-[#f97316] transition-all"><Calendar size={20} /></div>
+                                     <div className="text-left">
+                                        <p className="text-sm font-black text-slate-900 tracking-tight">{event.title}</p>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{event.month} {event.day} · {event.location}</p>
+                                     </div>
+                                  </div>
+                                  <ArrowRight size={16} className="text-slate-200 opacity-0 group-hover:opacity-100 group-hover:translate-x-2 transition-all" />
+                               </button>
+                             ))}
+                          </div>
+                        </div>
+                      )}
+                      {resultCount === 0 && (
+                        <p className="py-12 text-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">
+                          {!currentUser ? "Sign in to search the network" : searchError ? "Search is unavailable right now" : isSearching || q !== searchQuery.trim() ? "Searching..." : q.length < 2 ? "Keep typing" : "No matches found"}
+                        </p>
+                      )}
                    </div>
                  )}
               </div>
               
               <div className="bg-slate-50 px-6 py-4 flex items-center justify-between border-t border-slate-100">
                  <div className="flex gap-6">
-                   <span className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-slate-300"><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded-md text-slate-400">↑↓</kbd> NAVIGATE</span>
-                   <span className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-slate-300"><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded-md text-slate-400">↵</kbd> SELECT</span>
                  </div>
                  <span className="text-[9px] font-black text-[#f97316] uppercase tracking-[0.4em]">Node Search v2.0</span>
               </div>
@@ -288,6 +330,7 @@ export default function Navbar() {
                 { name: "Connections", href: "/dashboard/connections", icon: <User size={18} /> },
                 { name: "Alumni Directory", href: "/dashboard/directory", icon: <Search size={18} /> },
                 { name: "Messages", href: "/dashboard/messages", icon: <History size={18} /> },
+                { name: "Notifications", href: "/dashboard/notifications", icon: <Bell size={18} /> },
                 { name: "Institutional Events", href: "/dashboard/events", icon: <Calendar size={18} /> },
               ].map((link) => {
                 const isActive = pathname === link.href;
@@ -333,6 +376,7 @@ export default function Navbar() {
               <ArrowRight size={16} className="text-slate-200 group-hover:text-[#f97316] group-hover:translate-x-1 transition-all" />
             </Link>
 
+            {currentUser && (
             <button 
               onClick={async () => {
                 setMobileMenuOpen(false);
@@ -342,6 +386,7 @@ export default function Navbar() {
             >
               <LogOut size={14} strokeWidth={3} /> Sign Out Institutional Session
             </button>
+            )}
           </div>
         </div>
       )}

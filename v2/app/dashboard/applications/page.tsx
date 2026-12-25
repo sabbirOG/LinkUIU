@@ -1,37 +1,46 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import useSWR from "swr";
 import Link from "next/link";
 import { 
   Briefcase, 
   Clock, 
   MapPin, 
-  ExternalLink, 
   CheckCircle2, 
   Clock3, 
   XCircle, 
   FileSearch, 
   LayoutGrid, 
-  TrendingUp, 
-  ShieldCheck 
+  TrendingUp
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import ReceivedApplications from "@/components/ReceivedApplications";
+import { getMyApplications } from "@/lib/api";
 import { useGlobalStore } from "@/lib/store";
 
 export default function ApplicationsPage() {
-  const { applications, jobs, isLoaded } = useGlobalStore();
+  return (
+    <Suspense>
+      <Applications />
+    </Suspense>
+  );
+}
 
-  const enrichedApplications = useMemo(() => {
-    return applications.map(app => {
-      const job = jobs.find(j => j.id === app.jobId);
-      return {
-        ...app,
-        title: job?.title || "Unknown Position",
-        company: job?.company || "Unknown Company",
-        location: job?.location || "N/A",
-      };
-    });
-  }, [applications, jobs]);
+function Applications() {
+  const router = useRouter();
+  const showReceived = useSearchParams().get("tab") === "received";
+  const { currentUser } = useGlobalStore();
+  const me = currentUser?.id;
+  const { data, error } = useSWR(me ? ["applications", me] : null, () => getMyApplications(me!));
+
+  const enrichedApplications = (data ?? []).map((app) => ({
+    ...app,
+    title: app.job?.title || "Position no longer listed",
+    company: app.job?.company || "",
+    location: app.job?.location || "N/A",
+  }));
 
   const getStatusStyle = (status: string) => {
     switch(status.toLowerCase()) {
@@ -49,13 +58,13 @@ export default function ApplicationsPage() {
     }
   };
 
-  if (!isLoaded) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Tracks...</div>;
+  if (!data && !error) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Tracks...</div>;
 
   return (
-    <div className="min-h-screen bg-[#fafafa] font-sans overflow-x-hidden pt-[64px]">
+    <div className="min-h-screen bg-[#fafafa] font-sans ">
       
       {/* 1. ELITE FIXED HEADER FRAME */}
-      <div className="fixed top-[64px] left-0 right-0 z-40 bg-white border-b border-slate-100 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <div className="sticky top-[64px] z-30 bg-white border-b border-slate-100 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
         <div className="max-w-7xl mx-auto px-6 lg:px-10 py-8 space-y-6">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
              <div className="space-y-1">
@@ -66,7 +75,18 @@ export default function ApplicationsPage() {
                <h1 className="text-3xl font-black tracking-tighter text-[#0f172a]">My <span className="text-slate-200">Applications</span></h1>
              </div>
              
-             <div className="flex items-center gap-3">
+             <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+                   {[{ label: "Sent", received: false }, { label: "Received", received: true }].map((tab) => (
+                      <button
+                        key={tab.label}
+                        onClick={() => router.replace(tab.received ? "/dashboard/applications?tab=received" : "/dashboard/applications")}
+                        className={cn("px-6 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all", showReceived === tab.received ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600")}
+                      >
+                         {tab.label}
+                      </button>
+                   ))}
+                </div>
                 <div className="bg-slate-50 border border-slate-100 px-6 py-3 rounded-xl">
                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Global Status: <span className="text-[#0f172a]">{enrichedApplications.length} Tracks</span></p>
                 </div>
@@ -76,11 +96,11 @@ export default function ApplicationsPage() {
       </div>
 
       {/* 2. DASHBOARD BODY */}
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-[230px] pb-32">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-10 pb-32">
         <div className="grid lg:grid-cols-12 gap-10">
            
            <div className="lg:col-span-9 space-y-4">
-              {enrichedApplications.length > 0 ? (
+              {showReceived && me ? <ReceivedApplications me={me} /> : enrichedApplications.length > 0 ? (
                 enrichedApplications.map(app => (
                   <div key={app.id} className="group bg-white border border-slate-100 p-8 rounded-[3rem] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-8 shadow-sm hover:border-[#f97316]/20 transition-all duration-500 overflow-hidden hover:-translate-y-1">
                     <div className="flex items-center gap-8">
@@ -102,16 +122,13 @@ export default function ApplicationsPage() {
                           {getStatusIcon(app.status)}
                           {app.status}
                        </div>
-                       <button className="h-12 w-12 flex items-center justify-center bg-slate-50 rounded-xl text-slate-200 hover:text-[#f97316] hover:bg-white transition-all border border-slate-100">
-                          <ExternalLink size={18} />
-                       </button>
                     </div>
                   </div>
                 ))
               ) : (
                 <div className="py-32 text-center space-y-4 bg-white border border-dashed border-slate-200 rounded-[3rem]">
                    <FileSearch size={48} className="mx-auto text-slate-100" />
-                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">No active career tracks found</p>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">{error ? "Could not load your applications" : "No active career tracks found"}</p>
                    <Link href="/dashboard/jobs" className="inline-block text-[#f97316] text-[10px] font-black uppercase tracking-widest hover:underline">Browse Opportunities</Link>
                 </div>
               )}
@@ -134,12 +151,6 @@ export default function ApplicationsPage() {
                              </div>
                              <span className="text-sm font-black text-[#0f172a] tracking-tight">{enrichedApplications.length}</span>
                           </div>
-                       </div>
-
-                       <div className="pt-8 border-t border-slate-50">
-                          <button className="w-full h-14 bg-[#0f172a] text-white rounded-2xl font-black text-[9px] uppercase tracking-[0.3em] hover:bg-slate-800 transition-all flex items-center justify-center gap-3">
-                             <ShieldCheck size={16} /> Secure Summary
-                          </button>
                        </div>
                     </div>
                  </div>

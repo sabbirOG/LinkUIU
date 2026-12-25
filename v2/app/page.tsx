@@ -4,8 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { ChevronLeft, ChevronRight, Phone, Mail, MapPin, Globe, User, Briefcase, GraduationCap, Target, Clock, ArrowRight, ShieldCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ChevronLeft, ChevronRight, MapPin, ArrowRight } from "lucide-react";
 
 import { useRouter } from "next/navigation";
 import { useGlobalStore } from "@/lib/store";
@@ -20,7 +19,7 @@ export default function LandingPage() {
     }
   }, [isLoaded, userSession, router]);
 
-  const [featuredAlumni] = useState<any[]>([
+  const featuredAlumni = [
     { "name": "Md. Tarek Hasan", "profession": "Software Engineer", "company": "Samsung R&D", "image": "alumni-tarek.jpg", "batch": "131", "id": "tarek-hasan" },
     { "name": "Md Mahbub Hossain", "profession": "Lead Engineer", "company": "Apple Inc. (USA)", "image": "alumni-mahbub.jpg", "batch": "083", "id": "mahbub-hossain" },
     { "name": "Zakir Hossen", "profession": "Software Development Engineer", "company": "Amazon", "image": "alumni-zakir.jpg", "batch": "161", "id": "zakir-hossen" },
@@ -31,14 +30,14 @@ export default function LandingPage() {
     { "name": "Achia Nila", "profession": "Founder", "company": "Women in Digital", "image": "alumni-nila.jpg", "batch": "112", "id": "achia-nila" },
     { "name": "Esfaquel Hoque", "profession": "AGM & Marketing Lead", "company": "RFL Group", "image": "alumni-esfaquel.jpg", "batch": "102", "id": "esfaquel-hoque" },
     { "name": "Foysal Ahamed", "profession": "Principal Software Engineer", "company": "TigerIT Bangladesh Limited", "image": "alumni-foysal.jpg", "batch": "091", "id": "foysal-ahamed" }
-  ]);
+  ];
   
   const extendedAlumni = [...featuredAlumni, ...featuredAlumni, ...featuredAlumni];
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    let interval: any;
+    let interval: ReturnType<typeof setInterval> | undefined;
     if (!isPaused) {
       interval = setInterval(() => {
         if (scrollRef.current) {
@@ -132,14 +131,15 @@ export default function LandingPage() {
           >
             {extendedAlumni.map((alumnus, i) => (
               <div key={i} className="min-w-full sm:min-w-[50%] lg:min-w-[40%] snap-center px-2">
-                <Link href={`/dashboard/profile/${alumnus.id}`} className="bg-slate-50 border border-slate-50 rounded-[40px] p-10 flex flex-col items-center text-center space-y-8 hover:bg-white hover:border-slate-100 hover:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.08)] transition-all duration-500 group">
+                <Link href={`/dashboard/directory?q=${encodeURIComponent(alumnus.name)}`} className="bg-slate-50 border border-slate-50 rounded-[40px] p-10 flex flex-col items-center text-center space-y-8 hover:bg-white hover:border-slate-100 hover:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.08)] transition-all duration-500 group">
                   <div className="h-28 w-28 rounded-[32px] bg-white border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:border-[#f97316]/30 group-hover:shadow-xl transition-all overflow-hidden shadow-sm">
                     {alumnus.image ? (
                       <img 
                         src={`/assets/images/featured/${alumnus.image}`} 
                         alt={alumnus.name}
+                        loading="lazy"
                         className="h-full w-full object-cover"
-                        onError={(e) => (e.target as any).style.display = 'none'}
+                        onError={(e) => e.currentTarget.style.display = 'none'}
                       />
                     ) : null}
                     <span>{alumnus.name.charAt(0)}</span>

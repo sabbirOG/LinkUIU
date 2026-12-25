@@ -1,129 +1,85 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { 
-  Briefcase, 
-  MapPin, 
-  Plus, 
-  Search, 
-  Filter,
-  ArrowUpRight,
-  Clock,
-  Target,
-  X,
-  SlidersHorizontal,
-  ChevronDown,
-  LayoutGrid,
-  RotateCcw,
-  MessageSquare,
-  ShieldCheck,
-  Check
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import useSWR from "swr";
+import { Briefcase, MapPin, Plus, Search, Clock, Target, X, SlidersHorizontal, Check, Loader2 } from "lucide-react";
+import LoadMore from "@/components/LoadMore";
+import { applyToJob, createJob, getJobs, getMyApplications, jobCategory, JOB_TYPES } from "@/lib/api";
+import { useDebounced, usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
-import { supabase } from "@/lib/supabase";
+import type { Job } from "@/lib/types";
+import { cn, formatRelativeTime } from "@/lib/utils";
+
+const EMPTY_JOB = { title: "", company: "", location: "", type: "Full-time", salary: "", description: "" };
 
 export default function JobsPage() {
-  const { jobs: storeJobs, addJob, applyToJob, currentUser, applications } = useGlobalStore();
+  const { currentUser, isSaved, toggleSaved, notify, attempt } = useGlobalStore();
+  const me = currentUser?.id;
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["All Employment"]);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const [selectedJob, setSelectedJob] = useState<any>(null);
-  
-  const [newJob, setNewJob] = useState({ title: "", company: "", location: "", salary: "", description: "" });
-
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [newJob, setNewJob] = useState(EMPTY_JOB);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [coverLetter, setCoverLetter] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [isApplying, setIsApplying] = useState(false);
   const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
 
-  const filteredJobs = useMemo(() => {
-    return storeJobs.map(job => ({
-      ...job,
-      isApplied: applications.some(app => app.jobId === job.id && app.applicantId === currentUser?.id)
-    })).filter(job => {
-      const matchesSearch = job.title.toLowerCase().includes(searchQuery.toLowerCase()) || job.company.toLowerCase().includes(searchQuery.toLowerCase());
-      const jobType = job.type || "Full-time";
-      const matchesType = selectedTypes.includes("All Employment") || selectedTypes.includes(jobType);
-      
-      let matchesTab = true;
-      if (activeTab === "recommended") matchesTab = job.category === "Engineering";
-      if (activeTab === "applied") matchesTab = job.isApplied === true;
-      
-      return matchesSearch && matchesType && matchesTab;
-    });
-  }, [searchQuery, selectedTypes, activeTab, storeJobs, applications, currentUser?.id]);
+  const q = useDebounced(searchQuery);
+  const types = selectedTypes.includes("All Employment") ? [] : selectedTypes;
+  const category = activeTab === "recommended" ? jobCategory(currentUser?.dept ?? "") : undefined;
+  const jobs = usePaged(me ? ["jobs", q, types.join(), category ?? ""] : null, (page) => getJobs({ q, types, category }, page));
+  const { data: applications, mutate: refreshApplications } = useSWR(me ? ["applications", me] : null, () => getMyApplications(me!));
 
-  const executeApplication = async () => {
-    if (!currentUser || !selectedJob) return;
-    setIsApplying(true);
-    try {
-      let resume_url = "";
-      // Handle File Upload if selected
-      if (resumeFile) {
-        const fileExt = resumeFile.name.split('.').pop();
-        const fileName = `${currentUser.id}-${Date.now()}.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage.from("resumes").upload(fileName, resumeFile);
-        
-        if (uploadError) {
-          alert("Error: Supabase Storage bucket 'resumes' might not be created or is missing public access.");
-          setIsApplying(false);
-          return;
-        }
-        resume_url = supabase.storage.from("resumes").getPublicUrl(fileName).data.publicUrl;
-      }
+  const appliedIds = new Set(applications?.map((a) => a.jobId));
+  const appliedJobs = (applications ?? []).flatMap((a) => (a.job ? [a.job] : [])).filter((job) =>
+    (!types.length || types.includes(job.type)) && `${job.title} ${job.company}`.toLowerCase().includes(q.toLowerCase()));
+  const visibleJobs = activeTab === "applied" ? appliedJobs : jobs.items;
+  const isLoading = activeTab === "applied" ? !applications : jobs.isLoading;
 
-      const applicationRecord = {
-        job_id: selectedJob.id,
-        applicant_id: currentUser.id,
-        cover_letter: coverLetter,
-        resume_url,
-      };
-
-      await applyToJob(applicationRecord); // Assuming store handles the DB call now
-
-      // Notify the job author
-      if (selectedJob.posted_by?.id) {
-         await supabase.from("notifications").insert([{
-            profile_id: selectedJob.posted_by.id,
-            title: `${currentUser.name} applied to your job: ${selectedJob.title}`,
-            type: "job"
-         }]);
-      }
-
-      setSelectedJob({ ...selectedJob, isApplied: true });
-      setApplyingJobId(null);
-      setCoverLetter("");
-      setResumeFile(null);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsApplying(false);
-    }
+  const closeJob = () => {
+    setSelectedJob(null);
+    setApplyingJobId(null);
+    setCoverLetter("");
+    setResumeFile(null);
   };
 
-  const confirmPublish = () => {
-    if (!newJob.title || !newJob.company || !currentUser) return;
-    
-    const jobData = {
-      ...newJob,
-      id: Date.now(),
-      type: "Full-time",
-      posted: "Just now",
-      category: "Engineering",
-      postedBy: {
-        name: currentUser.name,
-        dept: currentUser.dept,
-        batch: currentUser.batch,
-        id: currentUser.id
-      }
-    };
-    addJob(jobData);
+  const executeApplication = async () => {
+    if (!me || !selectedJob) return;
+    setIsApplying(true);
+    const sent = await attempt(() => applyToJob(me, selectedJob.id, coverLetter, resumeFile));
+    await refreshApplications();
+    setIsApplying(false);
+    if (!sent) return;
+    setApplyingJobId(null);
+    setCoverLetter("");
+    setResumeFile(null);
+    notify("Application submitted!");
+  };
+
+  const openPostModal = () => {
+    if (currentUser?.userType !== "alumni") return notify("Only alumni can post jobs.");
+    if (!currentUser.verified) return notify("The alumni office must verify your profile before you can post jobs.");
+    setIsPostModalOpen(true);
+  };
+
+  const confirmPublish = async () => {
+    if (!currentUser) return;
+    if (!newJob.title.trim() || !newJob.company.trim() || !newJob.location.trim()) {
+      return notify("Please fill in the job title, company and location.");
+    }
+    setIsPublishing(true);
+    const posted = await attempt(() => createJob(currentUser.id, currentUser.dept, newJob));
+    setIsPublishing(false);
+    if (!posted) return;
     setIsPostModalOpen(false);
-    setNewJob({ title: "", company: "", location: "", salary: "", description: "" });
+    setNewJob(EMPTY_JOB);
+    notify("Your job has been posted.");
+    jobs.refresh();
   };
 
   const toggleType = (type: string) => {
@@ -138,7 +94,7 @@ export default function JobsPage() {
     });
   };
 
-  const employmentTypes = ["All Employment", "Full-time", "Part-time", "Hybrid", "Remote", "Contract", "Internship"];
+  const employmentTypes = ["All Employment", ...JOB_TYPES];
 
   return (
     <div className="min-h-screen bg-[#f8f9fb]">
@@ -154,12 +110,20 @@ export default function JobsPage() {
                  Professional <span className="text-slate-200 font-normal">Opportunities</span>
                </h1>
              </div>
+             <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+             <Link
+                href="/dashboard/applications"
+                className="w-full lg:w-auto bg-white text-slate-900 border border-slate-200 px-8 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center hover:border-[#f97316]/30 transition-all"
+              >
+                 Applications
+              </Link>
              <button 
-                onClick={() => setIsPostModalOpen(true)}
+                onClick={openPostModal}
                 className="w-full lg:w-auto bg-slate-950 text-white px-8 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#f97316] transition-all active:scale-95 shadow-xl shadow-slate-200"
               >
                  <Plus size={18} strokeWidth={3} /> Post a Job
               </button>
+             </div>
            </div>
 
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4">
@@ -181,7 +145,7 @@ export default function JobsPage() {
                        key={tab} 
                        onClick={() => setActiveTab(tab)} 
                        className={cn(
-                         "flex-1 lg:flex-none text-[9px] font-black uppercase tracking-[0.2em] transition-all py-3 px-6 rounded-[12px]", 
+                         "flex-1 lg:flex-none text-[9px] font-black uppercase tracking-wide sm:tracking-[0.2em] transition-all py-3 px-2 sm:px-6 rounded-[12px]", 
                          activeTab === tab ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600"
                        )}
                      >
@@ -191,7 +155,8 @@ export default function JobsPage() {
                 </div>
                 <button 
                   onClick={() => setIsMobileFilterOpen(true)}
-                  className="lg:hidden h-14 w-14 bg-slate-100 flex items-center justify-center rounded-2xl text-slate-600 active:scale-95 transition-all"
+                  aria-label="Open filters"
+                  className="lg:hidden h-14 w-14 shrink-0 bg-slate-100 flex items-center justify-center rounded-2xl text-slate-600 active:scale-95 transition-all"
                 >
                    <SlidersHorizontal size={20} />
                 </button>
@@ -272,9 +237,9 @@ export default function JobsPage() {
            )}
 
            <div className="lg:col-span-9 space-y-4 sm:space-y-6">
-              {filteredJobs.length > 0 ? (
+              {visibleJobs.length > 0 ? (
                 <div className="space-y-4 sm:space-y-6">
-                  {filteredJobs.map((job) => (
+                  {visibleJobs.map((job) => (
                     <div 
                       key={job.id} 
                       onClick={() => setSelectedJob(job)}
@@ -295,7 +260,7 @@ export default function JobsPage() {
                           </div>
                            <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end pt-5 md:pt-0 border-t md:border-none border-slate-50">
                               <span className="text-xl font-black text-slate-900 tracking-tighter">{job.salary}</span>
-                              {job.isApplied ? (
+                              {appliedIds.has(job.id) ? (
                                  <div className="px-6 py-3 bg-green-50 text-green-600 border border-green-100 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2">
                                     <Check size={16} /> Applied
                                  </div>
@@ -311,19 +276,22 @@ export default function JobsPage() {
                        </div>
                        <div className="mt-6 pt-5 border-t border-slate-50 flex items-center justify-between">
                           <div className="flex items-center gap-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                             <Clock size={12} className="text-[#f97316]" /> {job.posted} · <span className="opacity-60">{job.postedBy?.name || "Verified"}</span>
+                             <Clock size={12} className="text-[#f97316]" /> {formatRelativeTime(job.createdAt)} · <span className="opacity-60">{job.author?.name || "UIU"}</span>
                           </div>
                           <span className="px-2.5 py-1 bg-slate-50 text-slate-500 text-[9px] font-black rounded border border-slate-100 uppercase tracking-widest">{job.category}</span>
                        </div>
                     </div>
                   ))}
+                  <LoadMore show={activeTab !== "applied" && jobs.hasMore} loading={jobs.isLoadingMore} onClick={jobs.loadMore} />
                 </div>
+              ) : isLoading ? (
+                <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-[#f97316]" size={28} /></div>
               ) : (
                 <div className="py-24 text-center space-y-6 bg-white border border-dashed border-slate-200 rounded-3xl">
                    <div className="h-20 w-20 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-200 mx-auto shadow-sm"><Search size={32} /></div>
                    <div className="space-y-1">
-                      <h3 className="text-lg font-black text-slate-900 tracking-tight">No Active Vacancies</h3>
-                      <p className="text-sm text-slate-400 font-medium">Try adjusting your filters to find matching opportunities.</p>
+                      <h3 className="text-lg font-black text-slate-900 tracking-tight">{jobs.error ? "Could Not Load Jobs" : "No Active Vacancies"}</h3>
+                      <p className="text-sm text-slate-400 font-medium">{jobs.error ? "Please check your connection and try again." : "Try adjusting your filters to find matching opportunities."}</p>
                    </div>
                 </div>
               )}
@@ -344,18 +312,32 @@ export default function JobsPage() {
                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Job Title</label>
-                       <input type="text" placeholder="e.g. Senior Developer" value={newJob.title} onChange={e => setNewJob({...newJob, title: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all" />
+                       <input type="text" maxLength={150} placeholder="e.g. Senior Developer" value={newJob.title} onChange={e => setNewJob({...newJob, title: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all" />
                     </div>
                     <div className="space-y-1.5">
                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company</label>
-                       <input type="text" placeholder="Company Name" value={newJob.company} onChange={e => setNewJob({...newJob, company: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all" />
+                       <input type="text" maxLength={120} placeholder="Company Name" value={newJob.company} onChange={e => setNewJob({...newJob, company: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all" />
+                    </div>
+                 </div>
+                 <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Location</label>
+                       <input type="text" placeholder="Dhaka" maxLength={120} value={newJob.location} onChange={e => setNewJob({...newJob, location: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all" />
+                    </div>
+                    <div className="space-y-1.5">
+                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Salary</label>
+                       <input type="text" placeholder="Negotiable" maxLength={60} value={newJob.salary} onChange={e => setNewJob({...newJob, salary: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all" />
+                    </div>
+                    <div className="space-y-1.5">
+                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type</label>
+                       <select value={newJob.type} onChange={e => setNewJob({...newJob, type: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#f97316] transition-all">{JOB_TYPES.map(t => <option key={t}>{t}</option>)}</select>
                     </div>
                  </div>
                  <div className="space-y-1.5">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Description</label>
-                    <textarea rows={4} placeholder="Describe the role and requirements..." value={newJob.description} onChange={e => setNewJob({...newJob, description: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-[#f97316] transition-all resize-none" />
+                    <textarea rows={4} maxLength={10000} placeholder="Describe the role and requirements..." value={newJob.description} onChange={e => setNewJob({...newJob, description: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-[#f97316] transition-all resize-none" />
                  </div>
-                 <button onClick={confirmPublish} className="w-full h-12 bg-[#0f172a] text-white rounded-xl font-bold uppercase tracking-widest text-[11px] hover:bg-slate-800 transition-all active:scale-95 shadow-lg shadow-slate-200">Submit Posting</button>
+                 <button onClick={confirmPublish} disabled={isPublishing} className="w-full h-12 bg-[#0f172a] text-white rounded-xl font-bold uppercase tracking-widest text-[11px] hover:bg-slate-800 transition-all active:scale-95 shadow-lg shadow-slate-200">Submit Posting</button>
               </div>
            </div>
         </div>
@@ -370,7 +352,7 @@ export default function JobsPage() {
                     <h2 className="text-2xl font-bold text-slate-900">{selectedJob.title}</h2>
                     <p className="font-bold text-[#f97316] mt-1 uppercase tracking-wide text-xs">{selectedJob.company} · {selectedJob.location}</p>
                  </div>
-                 <button onClick={() => { setSelectedJob(null); setApplyingJobId(null); setResumeFile(null); }} className="text-slate-400 hover:text-slate-600 bg-slate-100 p-2 rounded-full"><X size={18} /></button>
+                 <button onClick={closeJob} aria-label="Close" className="text-slate-400 hover:text-slate-600 bg-slate-100 p-2 rounded-full"><X size={18} /></button>
               </div>
               
               <div className="p-10 space-y-8 overflow-y-auto">
@@ -380,6 +362,7 @@ export default function JobsPage() {
                           <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Cover Letter (Optional)</label>
                           <textarea 
                              rows={5} 
+                             maxLength={5000}
                              value={coverLetter}
                              onChange={e => setCoverLetter(e.target.value)}
                              placeholder="Introduce yourself and explain why you're a great fit..." 
@@ -399,7 +382,7 @@ export default function JobsPage() {
                  ) : (
                     <div className="space-y-4 animate-in fade-in">
                        <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Position Overview</h3>
-                       <p className="text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-wrap">{selectedJob.description}</p>
+                       <p className="text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-wrap">{selectedJob.description || "No description provided."}</p>
                     </div>
                  )}
               </div>
@@ -418,8 +401,8 @@ export default function JobsPage() {
                     </>
                  ) : (
                     <>
-                       <button className="flex-1 h-14 bg-slate-50 text-slate-600 rounded-xl font-bold uppercase tracking-widest text-[10px] hover:bg-slate-100 transition-all">Save Position</button>
-                       {selectedJob.isApplied ? (
+                       <button onClick={() => toggleSaved("job", selectedJob.id)} className="flex-1 h-14 bg-slate-50 text-slate-600 rounded-xl font-bold uppercase tracking-widest text-[10px] hover:bg-slate-100 transition-all">{isSaved("job", selectedJob.id) ? "Saved" : "Save Position"}</button>
+                       {appliedIds.has(selectedJob.id) ? (
                           <div className="flex-1 h-14 bg-green-50 text-green-600 text-[10px] font-bold uppercase tracking-widest flex items-center justify-center rounded-xl border border-green-100"><Check size={16} className="mr-2" /> Application Sent</div>
                        ) : (
                           <button onClick={() => setApplyingJobId(selectedJob.id)} className="flex-1 h-14 bg-[#f97316] text-white rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-orange-600 active:scale-95 transition-all shadow-lg shadow-orange-500/20">Apply Now</button>

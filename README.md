@@ -1,71 +1,39 @@
-🎓 LinkUIU - UIU Alumni Network
+# LinkedUIU
 
-A comprehensive alumni networking platform for United International University (UIU) students and graduates. Connect, collaborate, and grow your professional network with fellow UIU alumni worldwide.
+The alumni and student network of United International University: member directory, connections, messaging, jobs, events and a feed.
 
-🌟 Features
+**Stack:** Next.js 16 (App Router), React 19, Tailwind CSS 4, Supabase (Postgres, Auth, Storage, Realtime), hosted on Vercel.
 
-🔐 Authentication & User Management – Secure login/signup for students & alumni
+## Run it locally
 
-👤 Profile System – Cover photo, profile photo, bio, education, skills, and experience (LinkedIn-style)
+```bash
+cd v2
+npm ci
+cp .env.example .env.local   # then fill in the Supabase values
+npm run dev                  # http://localhost:3000
+```
 
-📄 Automated Resume – Generate & download resumes dynamically from profile data (public/private option)
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs the real database migration in memory and checks who can read and change what |
+| `npm run typecheck` / `npm run lint` | Static checks |
+| `npm run build` | Production build |
 
-🌍 Networking – Connect with alumni, view their profiles & professional journeys
+## Where things are
 
-💼 Job/Internship Board – Share and explore career opportunities
+| Path | Purpose |
+| --- | --- |
+| `supabase/migrations/` | The database: tables, access rules, triggers, storage. The only source of truth |
+| `v2/lib/api.ts` | Every database call, always paged |
+| `v2/lib/mappers.ts` | Turns database rows into the models the pages use |
+| `v2/lib/store.tsx` | The signed-in member, their connections and saved items |
+| `v2/app/` | Pages |
+| `docs/HANDOVER.md` | Going live, daily administration, capacity |
 
-📰 News & Events – Stay updated with seminars, workshops, and alumni activities
+## Rules that keep it safe
 
-💬 Messaging – Communicate directly with peers and alumni
+1. The browser talks to Supabase directly, so **the access rules in the migration are the security boundary**. A new table is private until a migration grants access to it.
+2. Never put the Supabase secret (`service_role`) key in this app or in any `NEXT_PUBLIC_` variable.
+3. Never change a migration that is already live. Add a new file, and a test in `v2/tests/`.
 
-🛠️ Tech Stack
-
-Frontend: HTML, CSS, JavaScript
-
-Backend: PHP, MySQL
-
-Other Tools: JWT Authentication, CSRF Protection
-
-⚙️ Installation & Setup
-
-Clone the repository:
-
-git clone https://github.com/sabbirOG/linkuiu.git
-cd linkuiu
-
-
-Set up the backend:
-
-Import the database from /backend/database/linkuiu.sql
-
-Update your config.php file with DB credentials
-
-Start local server (e.g. XAMPP / LAMP / WAMP)
-
-Run frontend:
-
-Open frontend/index.html in browser (or deploy to any static hosting)
-
-🤝 Contributing
-
-Contributions are welcome!
-
-Fork the repo
-
-Create a new branch (feature/your-feature)
-
-Commit changes
-
-Open a Pull Request
-
-📜 License
-
-This project is licensed under the MIT License
-.
-
-👨‍💻 Author
-
-Sabbir Ahmed
-🔗 GitHub
-
-✨ With LinkUIU, UIU alumni can stay connected, grow careers, and build a stronger professional community!
+Licensed under the MIT License. Created by Sabbir Ahmed.

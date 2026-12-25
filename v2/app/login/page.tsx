@@ -1,17 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { authService } from "@/lib/auth";
+import { useGlobalStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
-
-// Metadata is handled by a parent layout or a special component in 'use client' files, 
-// but since this is a Next.js 14 App Router, I should ideally have a separate metadata file 
-// or move the Client logic to a subcomponent. 
-// However, I will add a simple title tag directly in the return for now.
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -19,6 +15,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const { userSession } = useGlobalStore();
+
+  // Covers both a fresh sign-in and visiting this page while already signed in.
+  useEffect(() => {
+    if (userSession) router.replace("/dashboard");
+  }, [userSession, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,18 +29,17 @@ export default function LoginPage() {
 
     try {
       await authService.signIn(email, password);
-      router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.message || "Failed to sign in. Please check your credentials.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to sign in. Please check your credentials.");
       setLoading(false);
     }
   };
 
-  const handleOAuth = async (provider: 'google' | 'github') => {
+  const handleGoogle = async () => {
     try {
-      await authService.signInWithOAuth(provider);
-    } catch (err: any) {
-      setError(`OAuth failed: ${err.message}`);
+      await authService.signInWithGoogle();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
     }
   };
 
@@ -111,9 +112,11 @@ export default function LoginPage() {
                       <input 
                         required
                         type="email" 
+                        autoComplete="email"
+                        aria-label="Email address"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="e.g. sabbir@uiu.ac.bd" 
+                        placeholder="e.g. name@uiu.ac.bd" 
                         className="w-full px-6 py-4 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 focus:border-[#f97316]/20 transition-all font-medium text-slate-900" 
                       />
                    </div>
@@ -125,6 +128,8 @@ export default function LoginPage() {
                       <input 
                         required
                         type="password" 
+                        autoComplete="current-password"
+                        aria-label="Password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••" 
@@ -154,7 +159,7 @@ export default function LoginPage() {
 
                    <div className="grid grid-cols-1 gap-4">
                       <button 
-                        onClick={() => handleOAuth('google')}
+                        onClick={handleGoogle}
                         className="h-14 border border-slate-100 rounded-xl flex items-center justify-center gap-3 hover:bg-slate-50 transition-all group"
                       >
                          <img src="https://www.google.com/favicon.ico" alt="Google" className="h-4 w-4 grayscale group-hover:grayscale-0 transition-all" />

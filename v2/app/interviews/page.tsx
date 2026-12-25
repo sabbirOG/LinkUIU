@@ -4,7 +4,8 @@ import React from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { ArrowRight, Target, Clock, MessageSquare, Search, Filter } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ArrowRight, Target, MessageSquare, Search, Filter } from "lucide-react";
 
 export default function InterviewsPage() {
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -13,7 +14,6 @@ export default function InterviewsPage() {
   const [isSectorOpen, setIsSectorOpen] = React.useState(false);
   const [isBatchOpen, setIsBatchOpen] = React.useState(false);
 
-  const cn = (...classes: any[]) => classes.filter(Boolean).join(" ");
 
   const stories = [
     {
@@ -184,8 +184,7 @@ export default function InterviewsPage() {
                       <h2 className="text-3xl font-bold text-[#0f172a] leading-tight group-hover:text-[#f97316] transition-colors duration-300">
                         {story.title}
                       </h2>
-                      <p className="text-lg italic font-medium text-slate-600 leading-relaxed border-l-2 border-[#f97316]/30 pl-6">
-                        "{story.quote}"
+                      <p className="text-lg italic font-medium text-slate-600 leading-relaxed border-l-2 border-[#f97316]/30 pl-6">&ldquo;{story.quote}&rdquo;
                       </p>
                       <p className="text-slate-500 leading-relaxed text-sm">
                         {story.excerpt}
@@ -202,7 +201,7 @@ export default function InterviewsPage() {
               <div className="py-20 text-center bg-white border border-slate-100 border-dashed rounded-[3rem]">
                 <p className="text-xs font-black text-slate-300 uppercase tracking-[0.4em]">No matching stories found</p>
                 <button 
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => { setSearchQuery(""); setActiveSector("All Sectors"); setActiveBatch("All Batches"); }}
                   className="mt-6 text-[10px] font-black text-[#f97316] uppercase tracking-widest hover:underline"
                 >
                   Clear search

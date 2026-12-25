@@ -1,416 +1,172 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
-import { supabase } from "./supabase";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { isConfigured, supabase } from "./supabase";
+import * as api from "./api";
+import type { ConnectionLink, ConnectionState, ItemType, Profile, ProfileUpdate } from "./types";
 
-// MOCK DATA REMOVED: 
-// The system has been audited and all hardcoded 'INITIAL_XXX' placeholder collections
-// have been permanently eliminated to establish a strict, real-world data flow.
-
-const STORE_KEY = "linkeduiu_global_store_v2";
-
-interface Profile {
-  id: string;
-  name: string;
-  student_id: string;
-  user_type: 'alumni' | 'student';
-  dept?: string;
-  batch?: string;
-  job?: string;
-  company?: string;
-  bio?: string;
-  skills?: string | string[];
-  experience?: any[];
-  education?: any[];
-  profile_photo?: string;
-  connections_count?: number;
-  [key: string]: any;
-}
+// Only what every page needs about the signed-in member lives here.
+// Lists (jobs, events, people, posts) are loaded page by page where they are shown.
 
 interface GlobalContextType {
-  alumni: Profile[];
-  jobs: any[];
-  events: any[];
-  posts: any[];
-  applications: any[];
-  notifications: any[];
+  userSession: Session | null;
   currentUser: Profile | null;
-  userSession: any;
-  activityFeed: any[];
-  conversations: any[];
-  activeMessages: any[];
   isLoaded: boolean;
   isCloudMode: boolean;
-  // Actions
-  updateProfile: (updates: any) => Promise<void>;
-  addJob: (job: any) => Promise<void>;
-  addPost: (content: string) => Promise<void>;
-  applyToJob: (application: any) => Promise<void>;
-  toggleConnection: (alumniId: string) => Promise<void>;
-  joinEvent: (eventId: number) => Promise<void>;
-  markNotificationRead: (id: number) => Promise<void>;
-  markAllNotificationsRead: () => Promise<void>;
-  addNotification: (title: string, type: string) => Promise<void>;
-  likePost: (postId: string) => Promise<void>;
-  commentOnPost: (postId: string, comment: string) => Promise<void>;
-  sendMessage: (receiverId: string, text: string) => Promise<void>;
-  loadMessages: (convoId: string) => Promise<void>;
-  createConversation: (otherUserId: string) => Promise<string | null>;
-  markAsRead: (convoId: string) => Promise<void>;
+  retryLoad: () => void;
+  updateProfile: (updates: ProfileUpdate) => Promise<boolean>;
+  connectionWith: (id: string) => ConnectionState;
+  connect: (id: string) => Promise<void>;
+  accept: (id: string) => Promise<void>;
+  disconnect: (id: string) => Promise<void>;
+  isSaved: (type: ItemType, id: string) => boolean;
+  toggleSaved: (type: ItemType, id: string) => Promise<void>;
+  notify: (message: string) => void;
+  /** Runs an action, shows any failure to the member, and reports whether it worked. */
+  attempt: (action: () => Promise<unknown>) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 
 const GlobalContext = createContext<GlobalContextType | undefined>(undefined);
 
+// Written by earlier versions with the whole directory inside; removed on sight.
+const LEGACY_KEY = "linkeduiu_global_store_v2";
+
 export function GlobalProvider({ children }: { children: React.ReactNode }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [isCloudMode, setIsCloudMode] = useState(false);
-  const [userSession, setUserSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionReady, setSessionReady] = useState(!isConfigured);
+  // Which user the loaded data belongs to; "loaded" means it matches the session.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<Profile | null>(null);
+  const [links, setLinks] = useState<ConnectionLink[]>([]);
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [attemptNo, setAttemptNo] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const buildInitialData = () => ({
-    alumni: [] as Profile[],
-    jobs: [] as any[],
-    events: [] as any[],
-    posts: [] as any[],
-    applications: [] as any[],
-    notifications: [] as any[],
-    currentUser: null as Profile | null,
-    conversations: [] as any[],
-    activeMessages: [] as any[],
-  });
+  const userId = session?.user.id ?? null;
 
-  const [data, setData] = useState(buildInitialData);
-
-  // ─── THE ACTIVITY RANKING ALGORITHM ─────────────────────────────────────────────
-  const activityFeed = useMemo(() => {
-    const stream = [
-      ...data.posts.map(p => ({ ...p, type: 'post', feedId: `post-${p.id}` })),
-      ...data.jobs.map(j => ({ ...j, type: 'job', feedId: `job-${j.id}` })),
-      ...data.events.map(e => ({ ...e, type: 'event', feedId: `event-${e.id}` })),
-    ];
-
-    return stream.map(item => {
-      const author = data.alumni.find(a => a.id === (item.authorId || item.postedBy?.id));
-      const ageHours = (Date.now() - new Date(item.createdAt || Date.now()).getTime()) / 3600000;
-      
-      // Ranking Weights
-      const weights: Record<string, number> = { job: 1.2, event: 1.0, post: 0.8 };
-      let score = (weights[item.type] || 1.0) / Math.pow(ageHours + 2, 1.8);
-
-      // Personalization Bias (Same Dept)
-      const userDept = data.currentUser?.dept;
-      if (userDept && author?.dept === userDept) score *= 1.5;
-      
-      return { ...item, author, rankingScore: score };
-    }).sort((a, b) => b.rankingScore - a.rankingScore);
-  }, [data.posts, data.jobs, data.events, data.alumni, data.currentUser]);
-
-  // ─── INITIALIZATION & LIVE SUPABASE SYNC ──────────────────────────────────
   useEffect(() => {
-    let authListener: any = null;
-
-    async function fetchFullDatabase(session: any) {
-      if (!session) return;
-      try {
-        const [profilesRes, jobsRes, eventsRes, postsRes, conversationsRes] = await Promise.all([
-          supabase.from('profiles').select('*'),
-          supabase.from('jobs').select('*, posted_by(*)'),
-          supabase.from('events').select('*'),
-          supabase.from('posts').select('*, author_id(*)'),
-          supabase.from('conversations').select('*').or(`user_1_id.eq.${session.user.id},user_2_id.eq.${session.user.id}`).order('updated_at', { ascending: false })
-        ]);
-
-        const currentUser = profilesRes.data?.find(p => p.id === session.user.id) || null;
-        
-        // Profiles, Jobs, Events, and Posts are now in state
-        setData(prev => ({
-          ...prev,
-          alumni: profilesRes.data || [],
-          jobs: jobsRes.data || [],
-          events: eventsRes.data || [],
-          posts: postsRes.data || [],
-          conversations: (conversationsRes as any).data || [],
-          currentUser
-        }));
-          
-      } catch (error) {
-        console.error("Live DB Sync Failed:", error);
-      }
-    }
-
-    async function init() {
-      const hasCloudKeys = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-      setIsCloudMode(hasCloudKeys);
-
-      if (hasCloudKeys) {
-        // 1. Initial Load Config
-        const { data: { session } } = await supabase.auth.getSession();
-        setUserSession(session);
-        if (session) await fetchFullDatabase(session);
-
-        // 2. Real-time Auth Listener (Fires on Login/Logout without refreshing)
-        const { data: listener } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-          setUserSession(newSession);
-          if (newSession) {
-            await fetchFullDatabase(newSession);
-          } else {
-             setData(buildInitialData()); // Purge state on logout
-          }
-        });
-        authListener = listener;
-      } else {
-        console.warn("⚠️ MOCK DATA PURGED: The platform has been converted to Production Data Flow. Please connect Supabase credentials to view data.");
-      }
-      setIsLoaded(true);
-    }
-    
-    init();
-
-    return () => {
-       if (authListener?.subscription) authListener.subscription.unsubscribe();
-    };
+    try { localStorage.removeItem(LEGACY_KEY); } catch { /* storage blocked: nothing to clean */ }
+    if (!isConfigured) return;
+    // Fires once at start with the stored session, then on every sign-in and sign-out.
+    // It must stay synchronous: awaiting Supabase calls in here can deadlock its auth lock.
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setSessionReady(true);
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (!isCloudMode || !userSession) return;
-
-    const notifChannel = supabase.channel(`public:notifications:${userSession.user.id}`)
-      .on('postgres_changes', { 
-        event: 'INSERT', 
-        schema: 'public', 
-        table: 'notifications', 
-        filter: `profile_id=eq.${userSession.user.id}` 
-      }, payload => {
-        setData(prev => ({ ...prev, notifications: [payload.new, ...prev.notifications] }));
-        if ("Notification" in window && Notification.permission === "granted") {
-          new Notification("LinkedUIU Update", { body: payload.new.title });
-        }
-      })
-      .subscribe();
-
-    const convoChannel = supabase.channel(`public:conversations:${userSession.user.id}`)
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'conversations', 
-        filter: `user_1_id=eq.${userSession.user.id}` 
-      }, payload => {
-        setData(prev => {
-          const others = prev.conversations.filter(c => c.id !== (payload.new as any).id);
-          return { ...prev, conversations: [payload.new, ...others].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()) };
-        });
-      })
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'conversations', 
-        filter: `user_2_id=eq.${userSession.user.id}` 
-      }, payload => {
-        setData(prev => {
-          const others = prev.conversations.filter(c => c.id !== (payload.new as any).id);
-          return { ...prev, conversations: [payload.new, ...others].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()) };
-        });
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(notifChannel);
-      supabase.removeChannel(convoChannel);
-    };
-  }, [isCloudMode, userSession]);
-
-  useEffect(() => {
-    if (isLoaded && data.currentUser) {
-      localStorage.setItem(STORE_KEY, JSON.stringify(data));
-    }
-  }, [data, isLoaded]);
-
-  // ─── REAL-TIME SYSTEM (Now handled natively above) ─────────────────────
-
-  // ─── ACTIONS ──────────────────────────────────────────────────────────────
-  const updateProfile = async (updates: Partial<Profile>) => {
-    if (!userSession || !data.currentUser) return;
-    
-    setData(prev => {
-      if (!prev.currentUser) return prev;
-      const updatedUser = { ...prev.currentUser, ...updates };
-      const updatedAlumni = prev.alumni.map(a => a.id === userSession.user.id ? updatedUser : a);
-      return { ...prev, currentUser: updatedUser, alumni: updatedAlumni };
+    if (!userId) return;
+    let stale = false;
+    Promise.allSettled([api.getProfile(userId), api.getConnectionLinks(userId), api.getSaved(userId)]).then(([p, c, s]) => {
+      if (stale) return;
+      setCurrentUser(p.status === "fulfilled" ? p.value : null);
+      setLinks(c.status === "fulfilled" ? c.value : []);
+      setSaved(new Set(s.status === "fulfilled" ? s.value : []));
+      setLoadedFor(userId);
     });
-    if (isCloudMode) await supabase.from('profiles').update(updates).eq('id', userSession.user.id);
-  };
+    return () => { stale = true; };
+  }, [userId, attemptNo]);
 
-  const addJob = async (job: any) => {
-    if (!userSession) return;
-    
-    const dbRecord = {
-      posted_by: userSession.user.id,
-      title: job.title,
-      company: job.company,
-      location: job.location,
-      job_type: job.type || 'Full-time',
-      category: job.category || 'Engineering',
-      salary: job.salary,
-      description: job.description
-    };
+  const isLoaded = sessionReady && (!userId || loadedFor === userId);
+  const user = isLoaded && userId ? currentUser : null;
 
-    if (isCloudMode) {
-      const { data: newJob, error } = await supabase.from('jobs').insert([dbRecord]).select().single();
-      if (error) {
-        console.error("Job Post Error:", error.message);
-        return;
-      }
-      setData(prev => ({ ...prev, jobs: [newJob, ...prev.jobs] }));
-    }
-    
-    addNotification(`New Position: ${job.title} at ${job.company}`, "job");
-  };
+  const notify = useCallback((message: string) => {
+    clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
 
-  const addPost = async (content: string) => {
-    const newPost = { id: `p${Date.now()}`, authorId: 'self', content, likes: 0, createdAt: new Date().toISOString() };
-    setData(prev => ({ ...prev, posts: [newPost, ...prev.posts] }));
-    if (isCloudMode && userSession) await supabase.from('posts').insert([{ author_id: userSession.user.id, content }]);
-  };
-
-  const applyToJob = async (application: any) => {
-    if (!userSession) return;
-
-    if (isCloudMode) {
-      const { data: newApp, error } = await supabase.from('job_applications').insert([application]).select().single();
-      if (error) {
-         console.error("Application Error:", error.message);
-         return;
-      }
-      setData(prev => ({ ...prev, applications: [newApp, ...prev.applications] }));
-    }
-    
-    addNotification(`Application submitted!`, "system");
-  };
-
-  const toggleConnection = async (alumniId: string) => {
-    setData(prev => ({
-      ...prev,
-      alumni: prev.alumni.map(a => a.id === alumniId ? { ...a, isConnected: !a.isConnected } : a)
-    }));
-    if (isCloudMode && userSession) {
-      const isConnecting = !data.alumni.find(a => a.id === alumniId)?.isConnected;
-      if (isConnecting) await supabase.from('connections').insert([{ user_id: userSession.user.id, friend_id: alumniId, status: 'accepted' }]);
-      else await supabase.from('connections').delete().eq('user_id', userSession.user.id).eq('friend_id', alumniId);
-    }
-  };
-
-  const joinEvent = async (eventId: number) => {
-    setData(prev => ({ ...prev, events: prev.events.map(e => e.id === eventId ? { ...e, isJoined: true } : e) }));
-    if (isCloudMode && userSession) await supabase.from('event_attendance').insert([{ event_id: eventId, profile_id: userSession.user.id }]);
-  };
-
-  const markNotificationRead = async (id: number) => {
-    setData(prev => ({ ...prev, notifications: prev.notifications.map(n => n.id === id ? { ...n, read: true } : n) }));
-  };
-
-  const markAllNotificationsRead = async () => {
-    setData(prev => ({ ...prev, notifications: prev.notifications.map(n => ({ ...n, read: true })) }));
-  };
-
-  const addNotification = async (title: string, type: string) => {
-    const newNotif = { id: Date.now(), title, type, createdAt: new Date().toISOString(), read: false };
-    setData(prev => ({ ...prev, notifications: [newNotif, ...prev.notifications] }));
-  };
-
-  const likePost = async (postId: string) => {
-    setData(prev => ({
-      ...prev,
-      posts: prev.posts.map(p => p.id === postId ? { ...p, likes: (p.likes || 0) + 1 } : p)
-    }));
-  };
-
-  const commentOnPost = async (postId: string, comment: string) => {
-    // In a real app, you'd add to a comments array on the post
-    addNotification(`You commented: "${comment}"`, "system");
-  };
-
-  const loadMessages = async (convoId: string) => {
-    if (!isCloudMode) return;
-    const { data } = await supabase.from('messages').select('*').eq('conversation_id', convoId).order('created_at', { ascending: true });
-    setData(prev => ({ ...prev, activeMessages: data || [] }));
-  };
-
-  const createConversation = async (otherUserId: string): Promise<string | null> => {
-    if (!userSession || !isCloudMode) return null;
-    
-    // Check if exists
-    const { data: existing } = await supabase
-      .from('conversations')
-      .select('id')
-      .or(`and(user_1_id.eq.${userSession.user.id},user_2_id.eq.${otherUserId}),and(user_1_id.eq.${otherUserId},user_2_id.eq.${userSession.user.id})`)
-      .single();
-
-    if (existing) return existing.id;
-
-    // Create new
-    const { data: created, error } = await supabase
-      .from('conversations')
-      .insert([{ user_1_id: userSession.user.id, user_2_id: otherUserId }])
-      .select()
-      .single();
-
-    if (error) return null;
-    setData(prev => ({ ...prev, conversations: [created, ...prev.conversations] }));
-    return created.id;
-  };
-
-  const sendMessage = async (receiverId: string, text: string) => {
-    if (!userSession || !isCloudMode) return;
-    
-    const convoId = await createConversation(receiverId);
-    if (!convoId) return;
-
-    const { data: msg, error } = await supabase
-      .from('messages')
-      .insert([{ conversation_id: convoId, sender_id: userSession.user.id, content: text }])
-      .select()
-      .single();
-
-    if (!error) {
-      setData(prev => ({ ...prev, activeMessages: [...prev.activeMessages, msg] }));
-      await supabase.from('conversations').update({ last_message: text, updated_at: new Date().toISOString() }).eq('id', convoId);
-    }
-  };
-
-  const markAsRead = async (convoId: string) => {
-    if (!userSession || !isCloudMode) return;
-    await supabase
-      .from('messages')
-      .update({ is_read: true })
-      .eq('conversation_id', convoId)
-      .neq('sender_id', userSession.user.id);
-      
-    setData(prev => ({
-      ...prev,
-      activeMessages: prev.activeMessages.map(m => m.conversation_id === convoId ? { ...m, is_read: true } : m)
-    }));
-  };
-
-  const signOut = async () => {
+  const attempt = useCallback(async (action: () => Promise<unknown>) => {
     try {
-      await supabase.auth.signOut();
-      localStorage.removeItem(STORE_KEY);
-      window.location.href = "/";
+      await action();
+      return true;
     } catch (err) {
-      console.error("Logout Failure:", err);
-      window.location.href = "/";
+      notify(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      return false;
     }
-  };
+  }, [notify]);
+
+  const value = useMemo<GlobalContextType>(() => {
+    const linkTo = (id: string) => links.find((l) => l.userId === id || l.friendId === id);
+    const refreshLinks = async () => {
+      if (!userId) return [];
+      const fresh = await api.getConnectionLinks(userId);
+      setLinks(fresh);
+      return fresh;
+    };
+    // The other member may have asked after this page was opened, so look again before giving up.
+    const findLink = async (id: string) => {
+      const link = linkTo(id) ?? (await refreshLinks()).find((l) => l.userId === id || l.friendId === id);
+      if (!link) throw new Error("That request is no longer available.");
+      return link;
+    };
+    return {
+      userSession: session,
+      currentUser: user,
+      isLoaded,
+      isCloudMode: isConfigured,
+      retryLoad: () => { setLoadedFor(null); setAttemptNo((n) => n + 1); },
+      updateProfile: (updates) => attempt(async () => {
+        if (userId) setCurrentUser(await api.updateProfile(userId, updates));
+      }),
+      connectionWith: (id) => {
+        const link = linkTo(id);
+        if (!link) return "none";
+        if (link.status === "accepted") return "connected";
+        return link.userId === userId ? "requested" : "incoming";
+      },
+      connect: async (id) => {
+        if (!userId) return;
+        await attempt(async () => {
+          try { await api.requestConnection(userId, id); } finally { await refreshLinks(); }
+          notify("Connection request sent.");
+        });
+      },
+      accept: async (id) => {
+        await attempt(async () => {
+          const link = await findLink(id);
+          try { await api.acceptConnection(link.id); } finally { await refreshLinks(); }
+        });
+      },
+      disconnect: async (id) => {
+        await attempt(async () => { await api.removeConnection((await findLink(id)).id); await refreshLinks(); });
+      },
+      isSaved: (type, id) => saved.has(`${type}:${id}`),
+      toggleSaved: async (type, id) => {
+        if (!userId) return;
+        const key = `${type}:${id}`;
+        const add = !saved.has(key);
+        const flip = (on: boolean) => setSaved((prev) => {
+          const next = new Set(prev);
+          if (on) next.add(key); else next.delete(key);
+          return next;
+        });
+        flip(add);
+        if (!(await attempt(() => api.setSaved(userId, type, id, add)))) flip(!add);
+      },
+      notify,
+      attempt,
+      signOut: async () => {
+        // "local" ends this browser's session even if the server cannot be reached.
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        window.location.href = "/";
+      },
+    };
+  }, [session, user, userId, isLoaded, links, saved, attempt, notify]);
 
   return (
-    <GlobalContext.Provider value={{ 
-      ...data, 
-      userSession, activityFeed, isLoaded, isCloudMode,
-      updateProfile, addJob, addPost, applyToJob, toggleConnection, joinEvent, 
-      markNotificationRead, markAllNotificationsRead, addNotification,
-      likePost, commentOnPost, sendMessage, loadMessages, createConversation, markAsRead, signOut
-    }}>
+    <GlobalContext.Provider value={value}>
       {children}
+      <div role="status" aria-live="polite" className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[10000] pointer-events-none">
+        {toast && (
+          <div className="bg-[#0f172a] text-white text-xs font-bold px-6 py-3 rounded-2xl shadow-2xl text-center max-w-[90vw]">{toast}</div>
+        )}
+      </div>
     </GlobalContext.Provider>
   );
 }

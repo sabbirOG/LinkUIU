@@ -1,41 +1,38 @@
 "use client";
 
-import React, { useState, useMemo, useRef } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { 
-  Search, 
-  MapPin, 
-  Filter, 
-  UserPlus,
-  ShieldCheck,
-  Check,
-  RotateCcw,
-  SlidersHorizontal,
-  X
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useSearchParams } from "next/navigation";
+import useSWR from "swr";
+import { Search, MapPin, Filter, UserPlus, ShieldCheck, Check, SlidersHorizontal, X, Loader2 } from "lucide-react";
+import LoadMore from "@/components/LoadMore";
+import { countDirectory, getDirectory, type DirectorySort } from "@/lib/api";
+import { useDebounced, usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 export default function DirectoryPage() {
-  const { alumni: storeAlumni, toggleConnection, isLoaded } = useGlobalStore();
-  const [searchQuery, setSearchQuery] = useState("");
+  return (
+    <Suspense>
+      <Directory />
+    </Suspense>
+  );
+}
+
+function Directory() {
+  const { currentUser, connectionWith, connect, accept } = useGlobalStore();
+  const me = currentUser?.id;
+  const [searchQuery, setSearchQuery] = useState(useSearchParams().get("q") ?? "");
   const [selectedDepts, setSelectedDepts] = useState<string[]>([]);
   const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
+  const [sort, setSort] = useState<DirectorySort>("recent");
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
-  const filteredAlumni = useMemo(() => {
-    return storeAlumni.filter(person => {
-      if (person.isSelf) return false;
-      const matchesSearch = person.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            person.company?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            person.job?.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesDept = selectedDepts.length === 0 || (person.dept && selectedDepts.includes(person.dept));
-      const matchesBatch = selectedBatches.length === 0 || (person.batch && selectedBatches.includes(person.batch));
-      
-      return matchesSearch && matchesDept && matchesBatch;
-    });
-  }, [searchQuery, selectedDepts, selectedBatches, storeAlumni]);
+  const q = useDebounced(searchQuery);
+  const filter = { q, depts: selectedDepts, years: selectedBatches, me: me ?? "" };
+  const key = [me, q, selectedDepts.join(), selectedBatches.join()];
+  const people = usePaged(me ? ["directory", ...key, sort] : null, (page) => getDirectory({ ...filter, sort }, page));
+  const { data: total } = useSWR(me ? ["directory-count", ...key] : null, () => countDirectory(filter));
 
   const batches = ["2018", "2019", "2020", "2021", "2022", "2023", "2024"];
 
@@ -58,7 +55,7 @@ export default function DirectoryPage() {
     });
   };
 
-  if (!isLoaded) return (
+  if (people.isLoading && !people.items.length && !q) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-white">
       <div className="w-16 h-1 w-full bg-slate-100 overflow-hidden rounded-full mb-4 max-w-[200px]">
         <div className="h-full bg-[#f97316] animate-progress-ind"></div>
@@ -99,6 +96,13 @@ export default function DirectoryPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                </div>
+               <button
+                 onClick={() => setIsMobileFilterOpen(true)}
+                 aria-label="Open filters"
+                 className="lg:hidden h-14 w-14 shrink-0 mt-3 bg-slate-100 flex items-center justify-center rounded-2xl text-slate-600 active:scale-95 transition-all"
+               >
+                 <SlidersHorizontal size={20} />
+               </button>
             </div>
           </div>
         </div>
@@ -228,20 +232,21 @@ export default function DirectoryPage() {
            {/* Results Grid */}
            <div className="flex-1 space-y-6">
                <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 px-2">
-                  <p>{filteredAlumni.length} professionals found</p>
+                  <p>{Math.max(total ?? 0, people.items.length)} professionals found</p>
                   <div className="flex items-center gap-2">
                      <span className="hidden sm:inline">Sort by:</span>
-                     <select className="bg-transparent border-none text-slate-900 font-black focus:ring-0 cursor-pointer outline-none">
-                        <option>Recent Activity</option>
-                        <option>Batch</option>
-                        <option>Name A-Z</option>
+                     <select value={sort} onChange={(e) => setSort(e.target.value as DirectorySort)} aria-label="Sort by" className="bg-transparent border-none text-slate-900 font-black focus:ring-0 cursor-pointer outline-none">
+                        <option value="recent">Recent Activity</option>
+                        <option value="batch">Batch</option>
+                        <option value="name">Name A-Z</option>
                      </select>
                   </div>
                </div>
 
-              {filteredAlumni.length > 0 ? (
+              {people.items.length > 0 ? (
+                <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                   {filteredAlumni.map((person) => (
+                   {people.items.map((person) => (
                       <div key={person.id} className="group relative bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-[#f97316]/30 transition-all duration-500 flex flex-col overflow-hidden">
                          <div className="p-6 flex flex-col items-center text-center space-y-4 flex-1">
                             <Link href={`/dashboard/profile/${person.id}`} className="relative h-20 w-20 bg-slate-50 rounded-[28px] flex items-center justify-center text-2xl font-black text-slate-300 group-hover:text-white group-hover:bg-[#f97316] transition-all duration-500 overflow-hidden shadow-inner border border-slate-100">
@@ -257,8 +262,8 @@ export default function DirectoryPage() {
 
                             <div className="w-full pt-4 border-t border-slate-50">
                                <div className="flex items-center justify-between text-[9px] font-black text-slate-400 uppercase tracking-[0.1em]">
-                                  <span className="flex items-center gap-1.5"><MapPin size={12} className="text-[#f97316]" /> {person.location}</span>
-                                  <span className="bg-slate-50 px-2 py-1 border border-slate-100 rounded-lg text-slate-600">{person.dept} '{person.batch?.slice(-2) || "XX"}</span>
+                                  <span className="flex items-center gap-1.5"><MapPin size={12} className="text-[#f97316]" /> {person.location || "Not set"}</span>
+                                  <span className="bg-slate-50 px-2 py-1 border border-slate-100 rounded-lg text-slate-600">{person.dept} {person.batch}</span>
                                 </div>
                             </div>
                          </div>
@@ -270,45 +275,41 @@ export default function DirectoryPage() {
                             >
                                Message
                             </Link>
-                            {person.isConnected ? (
+                            {connectionWith(person.id) === "connected" ? (
                               <div className="flex-1 h-11 bg-slate-900 text-white font-black text-[10px] uppercase tracking-widest rounded-xl flex items-center justify-center">
                                  <Check size={14} className="mr-1.5" /> Linked
                               </div>
                             ) : (
                               <button 
-                                 onClick={() => toggleConnection(person.id)}
+                                 disabled={connectionWith(person.id) === "requested"}
+                                 aria-label={`Connect with ${person.name}`}
+                                 onClick={() => (connectionWith(person.id) === "incoming" ? accept(person.id) : connect(person.id))}
                                  className="flex-1 h-11 bg-[#f97316] text-white font-black text-[10px] uppercase tracking-widest rounded-xl hover:bg-slate-900 transition-all flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-orange-100"
                               >
-                                 <UserPlus size={14} /> Connect
+                                 <UserPlus size={14} /> {{ none: "Connect", requested: "Requested", incoming: "Accept", connected: "Linked" }[connectionWith(person.id)]}
                               </button>
                             )}
                          </div>
                       </div>
                    ))}
                 </div>
+                <LoadMore show={people.hasMore} loading={people.isLoadingMore} onClick={people.loadMore} />
+                </>
+              ) : people.isLoading ? (
+                <div className="py-32 flex justify-center"><Loader2 className="animate-spin text-[#f97316]" size={28} /></div>
               ) : (
                 <div className="bg-white border border-dashed border-slate-200 rounded-[40px] py-32 text-center shadow-sm">
                    <div className="h-24 w-24 bg-slate-50 rounded-[32px] flex items-center justify-center mx-auto border border-slate-100 mb-8">
                      <Search size={40} className="text-slate-200" />
                    </div>
                    <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">Identity Mismatch</h3>
-                   <p className="text-slate-400 text-sm mt-2 font-medium">No members found matching your institutional filters.</p>
+                   <p className="text-slate-400 text-sm mt-2 font-medium">{people.error ? "The directory could not be loaded. Please try again." : "No members found matching your institutional filters."}</p>
                 </div>
               )}
            </div>
         </div>
       </div>
 
-      <style jsx global>{`
-        @keyframes progress-ind {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-        .animate-progress-ind {
-          width: 50%;
-          animation: progress-ind 1.5s infinite ease-in-out;
-        }
-      `}</style>
     </div>
   );
 }

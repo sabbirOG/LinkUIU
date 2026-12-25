@@ -1,42 +1,34 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  Users,
-  Plus,
-  Search,
-  Filter,
-  ChevronRight,
-  CalendarDays,
-  Target,
-  ArrowUpRight,
-  Check,
-  X
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import React, { useState } from "react";
+import useSWR from "swr";
+import { Clock, MapPin, Users, Search, CalendarDays, ArrowUpRight, Check, X, Loader2 } from "lucide-react";
+import LoadMore from "@/components/LoadMore";
+import { getEvents, getJoinedEvents, joinEvent } from "@/lib/api";
+import { useDebounced, usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
+import type { AlumniEvent } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export default function EventsPage() {
-  const { events: storeEvents, joinEvent, isLoaded } = useGlobalStore();
+  const { currentUser, attempt } = useGlobalStore();
+  const me = currentUser?.id;
   const [activeTab, setActiveTab] = useState("upcoming");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedEvent, setSelectedEvent] = useState<any>(null);
+  const [selectedEvent, setSelectedEvent] = useState<AlumniEvent | null>(null);
 
-  const filteredEvents = useMemo(() => {
-    return storeEvents.filter((e) => {
-      const matchesTab = activeTab === "all" || e.status === activeTab;
-      const matchesSearch =
-        e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        e.category.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesTab && matchesSearch;
-    });
-  }, [storeEvents, activeTab, searchQuery]);
+  const q = useDebounced(searchQuery);
+  const events = usePaged(me ? ["events", q, activeTab] : null, (page) => getEvents({ q, tab: activeTab }, page));
+  const { data: joinedIds, mutate: setJoinedIds } = useSWR(me ? ["joined-events", me] : null, () => getJoinedEvents(me!));
+  const joined = new Set(joinedIds);
 
-  if (!isLoaded) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Schedule...</div>;
+  const handleJoin = async (event: AlumniEvent) => {
+    if (!me || !(await attempt(() => joinEvent(me, event.id)))) return;
+    setJoinedIds((ids) => [...(ids ?? []), event.id], { revalidate: false });
+    events.patch((items) => items.map((e) => (e.id === event.id ? { ...e, attendees: e.attendees + 1 } : e)));
+  };
+
+  if (events.isLoading && !events.items.length && !q) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Schedule...</div>;
 
   return (
     <div className="min-h-screen bg-[#f8f9fb]">
@@ -89,12 +81,12 @@ export default function EventsPage() {
       {/* ── DASHBOARD BODY ────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6 px-2">
-          {filteredEvents.length} ACTIVITIES FOUND
+          {events.items.length}{events.hasMore ? "+" : ""} ACTIVITIES FOUND
         </p>
 
-        {filteredEvents.length > 0 ? (
+        {events.items.length > 0 ? (
           <div className="flex flex-col gap-4 sm:gap-6">
-            {filteredEvents.map((event) => (
+            {events.items.map((event) => (
               <div
                 key={event.id}
                 className="group relative bg-white border border-slate-200 p-6 sm:p-8 rounded-[32px] shadow-sm hover:shadow-xl hover:border-[#f97316]/30 transition-all duration-500"
@@ -132,7 +124,7 @@ export default function EventsPage() {
                       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">
                          <span className="flex items-center gap-2"><Clock size={14} className="text-[#f97316]" /> {event.time}</span>
                          <span className="flex items-center gap-2"><MapPin size={14} className="text-[#f97316]" /> {event.location}</span>
-                         <span className="flex items-center gap-2"><Users size={14} className="text-[#f97316]" /> {event.attendees + (event.isJoined ? 1 : 0)} Participants</span>
+                         <span className="flex items-center gap-2"><Users size={14} className="text-[#f97316]" /> {event.attendees} Participants</span>
                       </div>
                       
                       <p className="text-[15px] font-medium text-slate-500 mt-6 leading-relaxed line-clamp-2 max-w-2xl">
@@ -145,13 +137,13 @@ export default function EventsPage() {
                   <div className="flex flex-col gap-2 shrink-0 pt-8 md:pt-0 border-t md:border-t-0 border-slate-50 w-full md:w-56 justify-center">
                     {event.status === "upcoming" ? (
                       <>
-                         {event.isJoined ? (
+                         {joined.has(event.id) ? (
                            <div className="h-14 w-full bg-slate-50 text-slate-900 font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl border border-slate-100 flex items-center justify-center gap-3">
                               <Check size={16} className="text-green-500" strokeWidth={3} /> Signal Acquired
                            </div>
                          ) : (
                            <button 
-                             onClick={() => joinEvent(event.id)}
+                             onClick={() => handleJoin(event)}
                              className="h-14 w-full bg-slate-900 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl hover:bg-[#f97316] transition-all flex items-center justify-center gap-2 active:scale-95 shadow-xl shadow-slate-200"
                            >
                               Initialize Entry
@@ -174,21 +166,24 @@ export default function EventsPage() {
                 </div>
               </div>
             ))}
+            <LoadMore show={events.hasMore} loading={events.isLoadingMore} onClick={events.loadMore} />
           </div>
+        ) : events.isLoading ? (
+          <div className="py-32 flex justify-center"><Loader2 className="animate-spin text-[#f97316]" size={28} /></div>
         ) : (
           <div className="py-32 text-center bg-white border-2 border-dashed border-slate-100 rounded-[32px] flex flex-col items-center justify-center">
              <div className="h-16 w-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-200 mb-6">
                 <CalendarDays size={28} />
              </div>
              <h3 className="text-lg font-black text-slate-900">Timeline Zero</h3>
-             <p className="text-sm text-slate-400 font-medium mt-1">No active vectors detected in this sector.</p>
+             <p className="text-sm text-slate-400 font-medium mt-1">{events.error ? "Events could not be loaded. Please try again." : "No active vectors detected in this sector."}</p>
           </div>
         )}
       </div>
 
       {/* ── EVENT DETAILS MODAL ─────────────────────────────────── */}
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-white rounded-[40px] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl relative block no-scrollbar">
              <div className="sticky top-0 bg-white/80 backdrop-blur-xl border-b border-slate-50 p-6 flex justify-between items-center z-10">
                 <p className="text-[10px] font-black text-[#f97316] uppercase tracking-[0.2em] px-2">Operational Intel</p>
@@ -226,13 +221,13 @@ export default function EventsPage() {
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-8 border-t border-slate-50">
                    {selectedEvent.status === "upcoming" ? (
-                      selectedEvent.isJoined ? (
+                      joined.has(selectedEvent.id) ? (
                          <div className="flex-1 h-14 bg-green-50 text-green-600 font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl border border-green-100 flex items-center justify-center gap-3">
                             <Check size={18} strokeWidth={3} /> Authorization Confirmed
                          </div>
                       ) : (
                          <button 
-                            onClick={() => { joinEvent(selectedEvent.id); setSelectedEvent({ ...selectedEvent, isJoined: true }) }}
+                            onClick={() => handleJoin(selectedEvent)}
                             className="flex-1 h-14 bg-slate-900 text-white font-black uppercase tracking-[0.2em] text-[10px] rounded-2xl hover:bg-[#f97316] transition-all flex items-center justify-center gap-3 active:scale-95 shadow-xl shadow-slate-200"
                          >
                             Initialize Registration <ArrowUpRight size={16} />

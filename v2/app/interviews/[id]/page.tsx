@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { ArrowLeft, Target, Clock, Calendar, Share2, Quote } from "lucide-react";
@@ -89,7 +89,8 @@ export default function InterviewDetailPage() {
     }
   ];
 
-  const story = stories.find(s => s.id === id) || stories[0];
+  const story = stories.find(s => s.id === id);
+  if (!story) notFound();
 
   return (
     <div className="bg-white min-h-screen">
@@ -171,7 +172,7 @@ export default function InterviewDetailPage() {
                         };
                         
                         if (navigator.share) {
-                          navigator.share(shareData);
+                          navigator.share(shareData).catch(() => undefined);
                         } else {
                           navigator.clipboard.writeText(window.location.href);
                           const toast = document.getElementById("share-toast");

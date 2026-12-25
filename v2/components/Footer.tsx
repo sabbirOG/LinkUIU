@@ -16,7 +16,7 @@ export default function Footer() {
               <div className="flex items-center gap-5">
                 <img src="/assets/images/uiu_logo.png" alt="UIU" className="h-8 brightness-0 invert opacity-40" />
                 <div className="w-px h-6 bg-white/10"></div>
-                <img src="/assets/images/linkuiu_logo.png" alt="LinkedUIU" className="h-7 opacity-90 cursor-pointer" onClick={() => window.location.href = '/'} />
+                <Link href="/"><img src="/assets/images/linkuiu_logo.png" alt="LinkedUIU" className="h-7 opacity-90" /></Link>
               </div>
               <p className="text-slate-500 font-bold text-[14px] leading-relaxed max-w-xs tracking-tight italic">
                 Forging connections between institutional leaders and global achievers. The official professional ecosystem for United International University.
@@ -61,7 +61,7 @@ export default function Footer() {
                   {col.links.map((link, lIdx) => (
                     <li key={lIdx}>
                       {link.external ? (
-                        <a href={link.path} target="_blank" className="hover:text-white transition-all">{link.name}</a>
+                        <a href={link.path} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-all">{link.name}</a>
                       ) : (
                         <Link href={link.path} className="hover:text-white transition-all">{link.name}</Link>
                       )}

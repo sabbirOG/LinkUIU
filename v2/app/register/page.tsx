@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, GraduationCap, Building2, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { cn } from "@/lib/utils";
-import { authService } from "@/lib/auth";
+import { DEPARTMENTS } from "@/lib/departments";
+import { authService, MIN_PASSWORD } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
 export default function RegisterPage() {
@@ -20,6 +21,7 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [mustConfirm, setMustConfirm] = useState(false);
   const router = useRouter();
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -28,11 +30,11 @@ export default function RegisterPage() {
     setError(null);
 
     try {
-      await authService.signUp(email, password, fullName, studentId, userType, dept, batch);
+      setMustConfirm(await authService.signUp({ email, password, fullName, studentId, userType, dept, batch }));
       setSuccess(true);
       setIsLoading(false);
-    } catch (err: any) {
-      setError(err.message || "An error occurred during registration. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred during registration. Please try again.");
       setIsLoading(false);
     }
   };
@@ -49,7 +51,9 @@ export default function RegisterPage() {
               <div className="space-y-3">
                 <h2 className="text-2xl font-black text-[#0f172a] tracking-tight">Account Created!</h2>
                 <p className="text-slate-500 font-medium leading-relaxed">
-                   Your institutional network profile has been configured successfully. You may now sign in and access the dashboard.
+                   {mustConfirm
+                     ? "We have sent a confirmation link to your email. Open it to activate your account, then sign in. If you already have an account, please sign in instead."
+                     : "Your institutional network profile has been configured successfully. You may now access the dashboard."}
                 </p>
               </div>
               <button 
@@ -131,6 +135,7 @@ export default function RegisterPage() {
                 {/* User Type Switcher */}
                 <div className="flex p-1 bg-slate-50 rounded-xl border border-slate-100">
                     <button 
+                      type="button"
                       onClick={() => setUserType("alumni")}
                       className={cn(
                         "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
@@ -140,6 +145,7 @@ export default function RegisterPage() {
                       Alumni
                     </button>
                     <button 
+                      type="button"
                       onClick={() => setUserType("student")}
                       className={cn(
                         "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
@@ -154,11 +160,11 @@ export default function RegisterPage() {
                    <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                          <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 pl-1">Full Name</label>
-                         <input required type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Alice Ahmed" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
+                         <input required type="text" maxLength={100} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Alice Ahmed" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
                       </div>
                       <div className="space-y-1">
                          <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 pl-1">Student ID</label>
-                         <input required type="text" value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="011 211 000" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
+                         <input required type="text" maxLength={20} pattern="[0-9 ]{6,20}" title="Your student ID, numbers only" value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="011 211 000" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
                       </div>
                    </div>
                    
@@ -171,12 +177,7 @@ export default function RegisterPage() {
                            onChange={(e) => setDept(e.target.value)} 
                            className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-bold text-slate-900 text-[10px] appearance-none cursor-pointer"
                          >
-                            <option value="CSE">Computer Science</option>
-                            <option value="EEE">Electrical Engineering</option>
-                            <option value="BBA">Business Admin</option>
-                            <option value="Civil">Civil Engineering</option>
-                            <option value="Pharmacy">Pharmacy</option>
-                            <option value="Economics">Economics</option>
+                            {DEPARTMENTS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
                          </select>
                       </div>
                       <div className="space-y-1">
@@ -187,6 +188,8 @@ export default function RegisterPage() {
                            value={batch} 
                            onChange={(e) => setBatch(e.target.value)} 
                            placeholder="Ex: 221" 
+                           pattern="[0-9]{3}"
+                           title="Three digits, for example 221"
                            className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" 
                          />
                       </div>
@@ -194,12 +197,12 @@ export default function RegisterPage() {
 
                    <div className="space-y-1">
                       <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 pl-1">Email</label>
-                      <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@alumni.uiu.ac.bd" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
+                      <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@alumni.uiu.ac.bd" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
                    </div>
                    
                    <div className="space-y-1">
                       <label className="text-[9px] font-black uppercase tracking-widest text-slate-400 pl-1">Password</label>
-                      <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
+                      <input required type="password" autoComplete="new-password" minLength={MIN_PASSWORD} title={`At least ${MIN_PASSWORD} characters`} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
                    </div>
 
                    <button 

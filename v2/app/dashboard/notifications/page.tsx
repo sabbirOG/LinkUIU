@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import useSWR from "swr";
 import { 
   Bell, 
   Briefcase, 
   CheckCircle2, 
-  RefreshCcw,
-  Zap,
-  Target,
-  Users,
   Heart,
   MessageSquare,
   UserPlus,
@@ -16,18 +14,47 @@ import {
   Loader2
 } from "lucide-react";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import LoadMore from "@/components/LoadMore";
+import { getNotifications, getUnreadCount, markNotificationsRead } from "@/lib/api";
+import { usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
+
+const DESTINATIONS: Record<string, string> = {
+  job: "/dashboard/applications",
+  like: "/dashboard",
+  comment: "/dashboard",
+  connection: "/dashboard/connections",
+  message: "/dashboard/messages",
+};
 
 export default function NotificationsPage() {
-  const { notifications, markNotificationRead, markAllNotificationsRead, isLoaded } = useGlobalStore();
+  const { currentUser, attempt } = useGlobalStore();
+  const me = currentUser?.id;
+  const router = useRouter();
   const [activeFilter, setActiveFilter] = useState("all");
 
-  const filteredNotifications = useMemo(() => {
-    if (activeFilter === "all") return notifications;
-    return notifications.filter(n => n.type === activeFilter);
-  }, [notifications, activeFilter]);
+  const list = usePaged(me ? ["notifications", me, activeFilter] : null, (page) => getNotifications(me!, activeFilter, page));
+  const { data: unreadCount = 0, mutate: refreshUnread } = useSWR(me ? ["unread", me] : null, () => getUnreadCount(me!));
 
-  const unreadCount = useMemo(() => notifications.filter(n => !n.read).length, [notifications]);
+  // Live updates are opened only on this page to keep connections low when many people are online.
+  const { refresh } = list;
+  const refreshRef = React.useRef(refresh);
+  useEffect(() => { refreshRef.current = refresh; });
+  useEffect(() => {
+    if (!me) return;
+    const channel = supabase.channel(`notifications:${me}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `profile_id=eq.${me}` },
+        () => { refreshRef.current(); refreshUnread(); })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [me, refreshUnread]);
+
+  const markRead = async (id?: string) => {
+    if (!me || !(await attempt(() => markNotificationsRead(me, id)))) return;
+    list.patch((items) => items.map((n) => (!id || n.id === id ? { ...n, read: true } : n)));
+    refreshUnread();
+  };
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -55,24 +82,15 @@ export default function NotificationsPage() {
 
   const getActionText = (type: string) => {
     switch (type) {
-      case 'job': return 'View Job';
+      case 'job': return 'View Activity';
       case 'like': case 'comment': return 'View Post';
-      case 'connection': return 'View Profile';
+      case 'connection': return 'View Network';
       case 'message': return 'Open Inbox';
       default: return 'Review Update';
     }
   };
 
-  const getIconStyle = (type: string, isRead: boolean) => {
-    if (isRead) return "bg-slate-50 border-slate-100 text-slate-400";
-    switch (type) {
-      case 'job': return "bg-orange-50 border-[#f97316]/20 text-[#f97316]";
-      case 'system': return "bg-[#0f172a] border-[#0f172a] text-white";
-      default: return "bg-slate-50 border-slate-100 text-slate-500";
-    }
-  };
-
-  if (!isLoaded) return (
+  if (list.isLoading && !list.items.length) return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center">
        <Loader2 className="animate-spin text-[#f97316] mb-4" size={32} />
        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading Alerts</p>
@@ -96,7 +114,7 @@ export default function NotificationsPage() {
              </div>
              
              <button 
-               onClick={markAllNotificationsRead}
+               onClick={() => markRead()}
                className="px-6 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 text-slate-500 hover:text-slate-900 bg-slate-50 border border-slate-200 hover:bg-slate-100"
              >
                 <CheckCircle2 size={13} /> Mark all read
@@ -104,7 +122,7 @@ export default function NotificationsPage() {
            </div>
 
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1">
-             {["all", "job", "system"].map((f) => (
+             {["all", "job", "connection", "system"].map((f) => (
                 <button 
                   key={f} 
                   onClick={() => setActiveFilter(f)}
@@ -128,14 +146,14 @@ export default function NotificationsPage() {
       {/* ── FEED ──────────────────────────────────────────────── */}
       <div className="max-w-4xl mx-auto px-6 lg:px-8 py-8">
         <div className="space-y-3">
-           {filteredNotifications.length > 0 ? (
-             filteredNotifications.map((notif) => {
+           {list.items.length > 0 ? (
+             list.items.map((notif) => {
                const isRead = notif.read;
                
                return (
                  <div 
                    key={notif.id} 
-                   onClick={() => markNotificationRead(notif.id)}
+                   onClick={() => { if (!isRead) markRead(notif.id); }}
                    className={cn(
                      "group relative p-5 bg-white rounded-2xl flex flex-col sm:flex-row gap-5 sm:items-center transition-all cursor-pointer shadow-sm border",
                      !isRead ? "border-[#f97316]/20 hover:border-[#f97316]/40" : "border-slate-200 opacity-80 hover:opacity-100 hover:shadow-md"
@@ -172,9 +190,9 @@ export default function NotificationsPage() {
                     </div>
 
                     <div className="flex items-center gap-2 mt-4 sm:mt-0 ml-16 sm:ml-0 self-start sm:self-auto">
-                       <button className="px-4 py-2 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap">
+                       {DESTINATIONS[notif.type] && <button onClick={() => router.push(DESTINATIONS[notif.type] + (notif.title.includes(" applied to your job: ") ? "?tab=received" : ""))} className="px-4 py-2 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all whitespace-nowrap">
                           {getActionText(notif.type)}
-                       </button>
+                       </button>}
                        <button className="h-9 w-9 flex items-center justify-center text-slate-300 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-transparent transition-all" title="Mark as done">
                           <CheckCircle2 size={16} />
                        </button>
@@ -188,10 +206,11 @@ export default function NotificationsPage() {
                    <Bell size={32} />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900 mb-1">All caught up</h3>
-                <p className="text-sm text-slate-400 font-medium">You have no new notifications.</p>
+                <p className="text-sm text-slate-400 font-medium">{list.error ? "Notifications could not be loaded. Please try again." : "You have no new notifications."}</p>
              </div>
            )}
         </div>
+        <LoadMore show={list.hasMore} loading={list.isLoadingMore} onClick={list.loadMore} />
       </div>
     </div>
   );

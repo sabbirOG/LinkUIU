@@ -2,12 +2,29 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { authService } from "@/lib/auth";
 import { KeyRound, Mail, ArrowLeft, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [email, setEmail] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSending(true);
+    setError(null);
+    try {
+      await authService.sendPasswordReset(email);
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The email could not be sent. Please try again.");
+    }
+    setIsSending(false);
+  };
 
   return (
     <main className="min-h-screen bg-white">
@@ -24,7 +41,8 @@ export default function ForgotPasswordPage() {
           </div>
 
           {!submitted ? (
-            <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {error && <p role="alert" className="bg-red-50 border border-red-100 p-4 rounded-xl text-red-600 text-sm font-bold">{error}</p>}
               <div className="space-y-2">
                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 pl-1">Email Address</label>
                  <div className="relative">
@@ -32,6 +50,10 @@ export default function ForgotPasswordPage() {
                     <input 
                       type="email" 
                       required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      aria-label="Email address"
                       placeholder="name@alumni.uiu.ac.bd"
                       className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary/20 outline-none transition-all font-medium"
                     />
@@ -40,9 +62,10 @@ export default function ForgotPasswordPage() {
 
               <button 
                 type="submit"
+                disabled={isSending}
                 className="w-full bg-primary hover:bg-orange-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-orange-100 transition-all hover:-translate-y-1 active:translate-y-0"
               >
-                Send Recovery Link
+                {isSending ? "Sending..." : "Send Recovery Link"}
               </button>
 
               <Link href="/login" className="flex items-center justify-center gap-2 text-slate-400 font-bold hover:text-primary transition-colors pt-4">
@@ -56,7 +79,7 @@ export default function ForgotPasswordPage() {
                </div>
                <div className="space-y-2">
                   <h3 className="text-xl font-bold">Check your email</h3>
-                  <p className="text-sm text-slate-500 font-medium leading-relaxed">We have sent password recovery instructions to your registered email address.</p>
+                  <p className="text-sm text-slate-500 font-medium leading-relaxed">If an account exists for that address, we have sent it password recovery instructions.</p>
                </div>
                <button 
                  onClick={() => setSubmitted(false)}

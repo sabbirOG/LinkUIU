@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Users,
-  UserPlus,
   Check,
   X,
   Search,
@@ -14,27 +13,35 @@ import {
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import LoadMore from "@/components/LoadMore";
+import { getNetwork } from "@/lib/api";
+import { usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
+import type { NetworkMember } from "@/lib/types";
 
 export default function ConnectionsPage() {
-  const { alumni, toggleConnection, isLoaded } = useGlobalStore();
+  const { currentUser, accept, disconnect } = useGlobalStore();
+  const me = currentUser?.id;
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("my-network");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const pendingRequests = useMemo(() => alumni.filter(a => a.isRequest && !a.isConnected), [alumni]);
-  const connectedNetwork = useMemo(() => alumni.filter(a => a.isConnected && !a.isSelf), [alumni]);
+  const asItems = (members: NetworkMember[]) => members.map((m) => ({ ...m, id: m.connectionId }));
+  const network = usePaged(me ? ["network", me] : null, async (page) => asItems(await getNetwork(me!, "my-network", page)), 100);
+  const requests = usePaged(me ? ["requests", me] : null, async (page) => asItems(await getNetwork(me!, "requests", page)), 100);
+  const pendingRequests = requests.items;
 
-  const filteredData = useMemo(() => {
-    const dataSource = activeTab === "requests" ? pendingRequests : connectedNetwork;
-    return dataSource.filter(person =>
-      person.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (person.job || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (person.batch || "").includes(searchQuery)
-    );
-  }, [activeTab, searchQuery, pendingRequests, connectedNetwork]);
+  const q = searchQuery.toLowerCase();
+  const filteredData = (activeTab === "requests" ? requests : network).items.map((m) => m.person).filter((person) =>
+    `${person.name} ${person.job} ${person.company} ${person.batch}`.toLowerCase().includes(q));
 
-  if (!isLoaded) return (
+  const answer = async (id: string, action: (id: string) => Promise<void>) => {
+    await action(id);
+    requests.refresh();
+    network.refresh();
+  };
+
+  if (network.isLoading) return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center">
       <Loader2 className="animate-spin text-[#f97316] mb-4" size={28} />
       <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading Network…</p>
@@ -139,14 +146,14 @@ export default function ConnectionsPage() {
                     {/* Actions */}
                     <div className="flex gap-2 w-full sm:w-auto shrink-0 mt-4 sm:mt-0">
                       <button
-                        onClick={() => toggleConnection(req.id)}
+                        onClick={() => answer(req.id, disconnect)}
                         className="flex-1 sm:flex-none h-12 w-12 rounded-xl bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 flex items-center justify-center transition-all border border-slate-100"
                         title="Decline"
                       >
                         <X size={20} />
                       </button>
                       <button
-                        onClick={() => toggleConnection(req.id)}
+                        onClick={() => answer(req.id, accept)}
                         className="flex-1 sm:flex-none h-12 px-8 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#f97316] transition-all flex items-center justify-center gap-2 shadow-lg shadow-slate-200 active:scale-95"
                       >
                         <Check size={16} /> Accept
@@ -170,12 +177,12 @@ export default function ConnectionsPage() {
           /* ── MY NETWORK TAB ─── */
           <div className="space-y-6 animate-in fade-in duration-500">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-2">
-               YOUR NETWORK - {connectedNetwork.length} ALUMNI
+               YOUR NETWORK - {currentUser?.connectionsCount ?? 0} MEMBERS
             </p>
 
-            {connectedNetwork.length > 0 ? (
+            {filteredData.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                {connectedNetwork.map(person => (
+                {filteredData.map(person => (
                   <div key={person.id} className="group bg-white border border-slate-200 p-6 rounded-[32px] shadow-sm hover:shadow-xl hover:border-[#f97316]/30 transition-all duration-500">
                     {/* Card top */}
                     <div className="flex items-start gap-4 mb-6">
@@ -200,14 +207,14 @@ export default function ConnectionsPage() {
                         {person.dept}
                       </span>
                       <span className="px-2.5 py-1 bg-slate-50 border border-slate-100 rounded-lg text-[9px] font-black text-slate-600 uppercase tracking-widest">
-                        '{person.batch?.slice(-2) || "XX"}
+                        {person.batch || "N/A"}
                       </span>
                     </div>
 
                     {/* Actions */}
                     <div className="flex gap-2">
                       <button
-                        onClick={() => router.push(`/dashboard/messages?chat=${person.id}`)}
+                        onClick={() => router.push(`/dashboard/messages?user=${person.id}`)}
                         className="flex-1 h-11 bg-white text-slate-900 text-[10px] font-black uppercase tracking-widest rounded-xl border border-slate-200 hover:border-[#f97316]/20 hover:text-[#f97316] transition-all flex items-center justify-center gap-2 active:scale-95"
                       >
                         <MessageSquare size={14} /> Msg
@@ -236,6 +243,7 @@ export default function ConnectionsPage() {
                  </Link>
               </div>
             )}
+            {!q && <LoadMore show={network.hasMore} loading={network.isLoadingMore} onClick={network.loadMore} />}
           </div>
         )}
       </div>

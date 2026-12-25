@@ -9,7 +9,7 @@ export function cn(...inputs: ClassValue[]) {
  * Converts ISO date strings to professional relative time (Institutional Standard)
  */
 export function formatRelativeTime(date: string | Date | undefined): string {
-  if (!date) return 'Pulse Syncing...';
+  if (!date) return '';
   
   const now = new Date();
   const past = new Date(date);
@@ -30,4 +30,19 @@ export function formatRelativeTime(date: string | Date | undefined): string {
   if (diffInDays < 7) return `${diffInDays}d ago`;
   
   return past.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** Share a link with the device's share sheet, or copy it. Returns true if it was copied. */
+export async function shareLink(title: string, path: string): Promise<boolean> {
+  const url = new URL(path, window.location.origin).href;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, url });
+    } catch {
+      // The member closed the share sheet.
+    }
+    return false;
+  }
+  await navigator.clipboard.writeText(url);
+  return true;
 }

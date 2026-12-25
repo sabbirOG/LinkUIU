@@ -1,83 +1,50 @@
 import { supabase } from "./supabase";
+import type { UserType } from "./types";
+
+export const MIN_PASSWORD = 8;
+
+function fail(error: { message: string } | null) {
+  if (!error) return;
+  // Browsers report an unreachable server as "Failed to fetch".
+  if (/fetch|network/i.test(error.message)) throw new Error("We can't reach the server right now. Please try again in a moment.");
+  throw new Error(error.message);
+}
+
+export interface SignUpDetails {
+  email: string; password: string; fullName: string; studentId: string; userType: UserType; dept: string; batch: string;
+}
 
 export const authService = {
-  /**
-   * Register a new alumni/student
-   */
-  async signUp(email: string, password: string, fullName: string, studentId: string, userType: 'alumni' | 'student', dept: string, batch: string) {
+  /** Returns true when the member must confirm their email before signing in. */
+  async signUp({ email, password, fullName, studentId, userType, dept, batch }: SignUpDetails) {
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
-        data: {
-          full_name: fullName,
-          student_id: studentId,
-          user_type: userType,
-          dept: dept,
-          batch: batch
-        }
-      }
-    });
-
-    if (error) throw error;
-    
-    // Note: A database trigger should create the 'profiles' entry in Supabase,
-    // but we can also do it manually here if needed.
-    
-    return data;
-  },
-
-  /**
-   * Log into the platform
-   */
-  async signIn(email: string, password: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error) throw error;
-    return data;
-  },
-
-  /**
-   * Log out
-   */
-  async signOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-  },
-
-  /**
-   * OAuth Authentication (Industry Standard)
-   */
-  async signInWithOAuth(provider: 'google' | 'github') {
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/dashboard`,
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+        data: { full_name: fullName.trim(), student_id: studentId, user_type: userType, dept, batch: batch.trim() },
       },
     });
-    if (error) throw error;
-    return data;
+    fail(error);
+    return !data.session;
   },
 
-  /**
-   * Get JWT Session (Industry Standard)
-   */
-  async getSession() {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    if (error) throw error;
-    return session;
+  async signIn(email: string, password: string) {
+    fail((await supabase.auth.signInWithPassword({ email: email.trim(), password })).error);
   },
 
-  /**
-   * Password Reset Request
-   */
-  async resetPassword(email: string) {
-    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    if (error) throw error;
-    return data;
-  }
+  async signInWithGoogle() {
+    fail((await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    })).error);
+  },
+
+  async sendPasswordReset(email: string) {
+    fail((await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` })).error);
+  },
+
+  async setPassword(password: string) {
+    fail((await supabase.auth.updateUser({ password })).error);
+  },
 };

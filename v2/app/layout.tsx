@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 import { GlobalProvider } from "@/lib/store";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -15,6 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "LinkedUIU | Official UIU Alumni Connect & Professional Network",
   description: "Connect with the United International University (UIU) alumni community. The official platform for UIU Alumni Association, professional networking, job directory, and institutional collaboration.",
   keywords: [
@@ -33,8 +35,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: "LinkedUIU | Elite UIU Alumni & Student Network",
     description: "The official professional networking ecosystem for United International University (UIU) alumni and students.",
-    url: "https://linkeduiu.vercel.app/",
+    url: "./",
     siteName: "LinkedUIU",
+    images: ["/assets/images/banner.jpg"],
     locale: "en_US",
     type: "website",
   },
@@ -44,7 +47,8 @@ export const metadata: Metadata = {
     description: "Elite professional portal for United International University (UIU) alumni and students.",
   },
   alternates: {
-    canonical: "https://linkeduiu.vercel.app/",
+    // Relative, so every page names itself instead of the home page.
+    canonical: "./",
   },
   robots: {
     index: true,
@@ -77,17 +81,12 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "WebSite",
               "name": "LinkedUIU",
-              "url": "https://linkeduiu.vercel.app/",
-              "potentialAction": {
-                "@type": "SearchAction",
-                "target": "https://linkeduiu.vercel.app/dashboard/directory?q={search_term_string}",
-                "query-input": "required name=search_term_string"
-              },
+              "url": SITE_URL,
               "description": "The official professional networking platform and alumni directory for United International University (UIU).",
               "publisher": {
                 "@type": "Organization",
                 "name": "United International University Alumni Association",
-                "logo": "https://linkeduiu.vercel.app/logo.png"
+                "logo": `${SITE_URL}/assets/images/linkuiu_logo.png`
               }
             })
           }}

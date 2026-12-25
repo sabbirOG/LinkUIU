@@ -1,43 +1,58 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { 
-  Users, 
-  Briefcase, 
-  UserPlus, 
-  ShieldCheck, 
-  ChevronRight, 
-  Target, 
-  TrendingUp,
-  Clock,
-  MessageSquare,
-  Share2,
-  Calendar,
-  MoreHorizontal,
-  Send,
-  Loader2,
-  MapPin,
-  Bookmark
+import useSWR from "swr";
+import {
+  Users, Briefcase, ShieldCheck, Target, TrendingUp, Clock, MessageSquare, Share2, Calendar, Trash2, Loader2, MapPin, Bookmark,
 } from "lucide-react";
-import { cn, formatRelativeTime } from "@/lib/utils";
+import LoadMore from "@/components/LoadMore";
+import PostComments from "@/components/PostComments";
+import { createPost, deletePost, getEvents, getJobs, getPosts } from "@/lib/api";
+import { rankFeed, type FeedItem } from "@/lib/feed";
+import { usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
+import { cn, formatRelativeTime, shareLink } from "@/lib/utils";
+
+const PAGES = { post: "/dashboard", job: "/dashboard/jobs", event: "/dashboard/events" };
 
 export default function DashboardHome() {
-  const { activityFeed, currentUser, isLoaded, addPost } = useGlobalStore();
+  const { currentUser, isSaved, toggleSaved, notify, attempt } = useGlobalStore();
+  const me = currentUser?.id;
   const [postContent, setPostContent] = useState("");
   const [isPosting, setIsPosting] = useState(false);
+  const [openComments, setOpenComments] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+
+  const posts = usePaged(me ? ["posts"] : null, getPosts);
+  const { data: jobs = [] } = useSWR(me ? "feed-jobs" : null, () => getJobs({ q: "", types: [] }, 0));
+  const { data: events = [] } = useSWR(me ? "feed-events" : null, () => getEvents({ q: "", tab: "upcoming" }, 0));
+  const activityFeed = rankFeed(posts.items, jobs, events, currentUser?.dept ?? "", now);
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!postContent.trim()) return;
+    if (!postContent.trim() || !me || isPosting) return;
     setIsPosting(true);
-    await addPost(postContent);
-    setPostContent("");
+    await attempt(async () => {
+      await createPost(me, postContent);
+      setPostContent("");
+      await posts.refresh();
+    });
     setIsPosting(false);
   };
 
-  if (!isLoaded || !currentUser) {
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Delete this post? This cannot be undone.")) return;
+    if (await attempt(() => deletePost(id))) posts.patch((items) => items.filter((p) => p.id !== id));
+  };
+
+  const handleShare = async (entry: FeedItem) => {
+    const title = entry.type === "post" ? "LinkedUIU" : entry.item.title;
+    const path = entry.type === "post" && entry.author ? `/dashboard/profile/${entry.author.id}` : PAGES[entry.type];
+    await attempt(async () => { if (await shareLink(title, path)) notify("Link copied!"); });
+  };
+
+  if (!currentUser) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center">
         <div className="w-12 h-12 border-4 border-slate-100 border-t-[#f97316] rounded-full animate-spin mb-4" />
@@ -68,12 +83,12 @@ export default function DashboardHome() {
                  <div className="mt-6 pt-6 border-t border-slate-100 space-y-4">
                     <div className="flex justify-between items-center text-[11px]">
                        <span className="font-bold text-slate-400 uppercase tracking-wider">Network</span>
-                       <span className="font-black text-slate-900">1.2k</span>
+                       <span className="font-black text-slate-900">{currentUser.connectionsCount}</span>
                     </div>
                     <div className="flex justify-between items-center text-[11px]">
                        <span className="font-bold text-slate-400 uppercase tracking-wider">Identity</span>
-                       <span className="flex items-center gap-1 font-black text-green-600">
-                          <ShieldCheck size={12} /> Verified
+                       <span className={cn("flex items-center gap-1 font-black", currentUser.verified ? "text-green-600" : "text-slate-400")}>
+                          <ShieldCheck size={12} /> {currentUser.verified ? "Verified" : "Unverified"}
                        </span>
                     </div>
                  </div>
@@ -88,7 +103,7 @@ export default function DashboardHome() {
                 <Target size={14}/> Mission Status
               </h4>
               <p className="text-[11px] font-medium text-slate-600 leading-relaxed">
-                Your institutional footprint is <span className="text-slate-900 font-bold">Strong</span>. 
+                Your institutional footprint is <span className="text-slate-900 font-bold">{currentUser.connectionsCount >= 10 ? "Strong" : "Growing"}</span>.{" "}
                 Keep engaging to unlock premium networking opportunities.
               </p>
            </div>
@@ -103,21 +118,21 @@ export default function DashboardHome() {
                  <div className="h-8 w-8 bg-orange-50 text-[#f97316] rounded-lg flex items-center justify-center"><Users size={16} /></div>
                  <div>
                     <p className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Network</p>
-                    <p className="text-xs font-bold text-slate-900">1.2k</p>
+                    <p className="text-xs font-bold text-slate-900">{currentUser.connectionsCount}</p>
                  </div>
               </div>
               <div className="flex-shrink-0 bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-3">
                  <div className="h-8 w-8 bg-blue-50 text-blue-500 rounded-lg flex items-center justify-center"><Briefcase size={16} /></div>
                  <div>
                     <p className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Jobs</p>
-                    <p className="text-xs font-bold text-slate-900">42 New</p>
+                    <p className="text-xs font-bold text-slate-900">{jobs.length}{jobs.length === 20 ? "+" : ""} Recent</p>
                  </div>
               </div>
               <div className="flex-shrink-0 bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-3">
                  <div className="h-8 w-8 bg-green-50 text-green-500 rounded-lg flex items-center justify-center"><Calendar size={16} /></div>
                  <div>
                     <p className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Events</p>
-                    <p className="text-xs font-bold text-slate-900">3 Today</p>
+                    <p className="text-xs font-bold text-slate-900">{events.length}{events.length === 20 ? "+" : ""} Upcoming</p>
                  </div>
               </div>
            </div>
@@ -133,6 +148,7 @@ export default function DashboardHome() {
                       rows={1}
                       value={postContent}
                       onChange={(e) => setPostContent(e.target.value)}
+                      maxLength={5000}
                       placeholder="Share a professional update..." 
                       className="w-full bg-slate-50 border border-transparent focus:bg-white focus:border-[#f97316]/20 focus:ring-4 focus:ring-[#f97316]/5 rounded-xl px-4 py-3.5 text-[15px] font-medium transition-all outline-none resize-none min-h-[52px]"
                     />
@@ -152,67 +168,69 @@ export default function DashboardHome() {
 
            {/* Ranked Stream - Professional Card Treatment */}
            <div className="space-y-4 sm:space-y-6">
-              {activityFeed.map((item) => (
-                 <div key={item.feedId} className="group bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 hover:border-[#f97316]/30 transition-all duration-300 shadow-sm hover:shadow-md">
+              {activityFeed.map((entry) => (
+                 <div key={entry.feedId} className="group bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 hover:border-[#f97316]/30 transition-all duration-300 shadow-sm hover:shadow-md">
                     <div className="flex justify-between items-start mb-5">
                        <div className="flex items-center gap-3 sm:gap-4">
-                          <Link href={`/dashboard/profile/${item.author?.id || item.postedBy?.id}`} className="h-10 w-10 sm:h-12 sm:w-12 bg-slate-50 rounded-xl flex items-center justify-center font-bold text-slate-300 border border-slate-100 hover:border-[#f97316]/30 transition-all overflow-hidden text-sm sm:text-base">
-                             {item.author?.name?.charAt(0) || item.company?.charAt(0)}
+                          <Link href={entry.author ? `/dashboard/profile/${entry.author.id}` : PAGES[entry.type]} className="h-10 w-10 sm:h-12 sm:w-12 bg-slate-50 rounded-xl flex items-center justify-center font-bold text-slate-300 border border-slate-100 hover:border-[#f97316]/30 transition-all overflow-hidden text-sm sm:text-base">
+                             {(entry.author?.name || "UIU").charAt(0)}
                           </Link>
                           <div>
                              <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
-                                <Link href="#" className="font-bold text-[15px] text-slate-900 hover:text-[#f97316] transition-colors leading-none">{item.author?.name || item.company}</Link>
+                                <Link href={entry.author ? `/dashboard/profile/${entry.author.id}` : PAGES[entry.type]} className="font-bold text-[15px] text-slate-900 hover:text-[#f97316] transition-colors leading-none">{entry.author?.name || "UIU"}</Link>
                                 <span className={cn(
                                   "text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border leading-none",
-                                  item.type === 'job' ? 'bg-orange-50 text-[#f97316] border-orange-100' : 
-                                  item.type === 'event' ? 'bg-slate-50 text-slate-500 border-slate-100' : 'bg-slate-50 text-slate-400 border-slate-100'
+                                  entry.type === 'job' ? 'bg-orange-50 text-[#f97316] border-orange-100' : 
+                                  entry.type === 'event' ? 'bg-slate-50 text-slate-500 border-slate-100' : 'bg-slate-50 text-slate-400 border-slate-100'
                                 )}>
-                                   {item.type}
+                                   {entry.type}
                                 </span>
                              </div>
                              <div className="flex items-center gap-2 mt-1 text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
-                                <span className="truncate max-w-[120px] sm:max-w-none">{item.author?.dept || 'Institutional Partner'}</span>
+                                <span className="truncate max-w-[120px] sm:max-w-none">{entry.author?.dept || 'Institutional Partner'}</span>
                                 <span className="opacity-30">•</span>
-                                <span>{formatRelativeTime(item.createdAt)}</span>
+                                <span>{formatRelativeTime(entry.createdAt)}</span>
                              </div>
                           </div>
                        </div>
-                       <button className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 transition-colors rounded-full hover:bg-slate-50"><MoreHorizontal size={20} /></button>
+                       {entry.type === "post" && entry.author?.id === me && (
+                          <button onClick={() => handleDelete(entry.item.id)} aria-label="Delete post" title="Delete post" className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 transition-colors rounded-full hover:bg-slate-50"><Trash2 size={16} /></button>
+                       )}
                     </div>
 
                     <div className="space-y-4">
-                       {item.type === 'job' && (
+                       {entry.type === 'job' && (
                           <div className="p-5 border border-slate-100 rounded-2xl bg-slate-50/50 group/job">
-                             <h5 className="text-base sm:text-lg font-bold text-slate-900 mb-1 group-hover/job:text-[#f97316] transition-colors">{item.title}</h5>
+                             <h5 className="text-base sm:text-lg font-bold text-slate-900 mb-1 group-hover/job:text-[#f97316] transition-colors">{entry.item.title} · {entry.item.company}</h5>
                              <div className="flex flex-wrap gap-4 mb-4">
-                                <div className="flex items-center gap-1.5 text-[10px] font-black text-[#f97316] uppercase tracking-widest"><TrendingUp size={12} /> {item.salary}</div>
-                                <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest"><MapPin size={12} /> Dhaka, BD</div>
+                                <div className="flex items-center gap-1.5 text-[10px] font-black text-[#f97316] uppercase tracking-widest"><TrendingUp size={12} /> {entry.item.salary || "Negotiable"}</div>
+                                <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest"><MapPin size={12} /> {entry.item.location || "Not specified"}</div>
                              </div>
-                             <p className="text-[13px] sm:text-sm font-medium text-slate-600 leading-relaxed mb-5 line-clamp-3">{item.description}</p>
+                             <p className="text-[13px] sm:text-sm font-medium text-slate-600 leading-relaxed mb-5 line-clamp-3">{entry.item.description}</p>
                              <Link href="/dashboard/jobs" className="inline-flex h-11 w-full sm:w-auto px-8 bg-slate-900 text-white rounded-xl items-center justify-center text-[10px] font-black uppercase tracking-[0.15em] hover:bg-[#f97316] transition-all shadow-lg shadow-slate-200 hover:shadow-[#f97316]/20">Apply Now</Link>
                           </div>
                        )}
 
-                       {item.type === 'event' && (
+                       {entry.type === 'event' && (
                           <div className="p-5 border border-slate-100 rounded-2xl bg-slate-50 flex flex-col sm:flex-row gap-5 sm:items-center">
                              <div className="shrink-0 h-16 w-16 bg-white rounded-xl border border-slate-200 flex flex-col items-center justify-center shadow-sm">
-                                <span className="text-[10px] font-black text-[#f97316] uppercase tracking-widest leading-none mb-1.5">{item.month}</span>
-                                <span className="text-2xl font-black text-slate-900 leading-none">{item.day}</span>
+                                <span className="text-[10px] font-black text-[#f97316] uppercase tracking-widest leading-none mb-1.5">{entry.item.month}</span>
+                                <span className="text-2xl font-black text-slate-900 leading-none">{entry.item.day}</span>
                              </div>
                              <div className="flex-1">
-                                <h5 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{item.title}</h5>
+                                <h5 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{entry.item.title}</h5>
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                   <span className="flex items-center gap-1.5"><Clock size={14} className="text-[#f97316]" /> {item.time}</span>
-                                   <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[#f97316]" /> {item.location}</span>
+                                   <span className="flex items-center gap-1.5"><Clock size={14} className="text-[#f97316]" /> {entry.item.time}</span>
+                                   <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[#f97316]" /> {entry.item.location}</span>
                                 </div>
                              </div>
                           </div>
                        )}
 
-                       {item.type === 'post' && (
+                       {entry.type === 'post' && (
                           <div className="relative">
-                             <p className="text-[15px] sm:text-base font-medium text-slate-700 leading-relaxed pl-5 border-l-4 border-orange-200">
-                                {item.content}
+                             <p className="text-[15px] sm:text-base font-medium text-slate-700 leading-relaxed whitespace-pre-wrap break-words pl-5 border-l-4 border-orange-200">
+                                {entry.item.content}
                              </p>
                           </div>
                        )}
@@ -220,20 +238,35 @@ export default function DashboardHome() {
 
                     <div className="mt-8 pt-5 border-t border-slate-50 flex items-center justify-between">
                        <div className="flex items-center gap-4 sm:gap-6">
-                          <button className="flex items-center gap-2 text-[10px] font-black text-slate-400 hover:text-slate-900 transition-colors uppercase tracking-[0.1em]">
+                          <Link href={entry.type === "post" && entry.author ? `/dashboard/profile/${entry.author.id}` : PAGES[entry.type]} className="flex items-center gap-2 text-[10px] font-black text-slate-400 hover:text-slate-900 transition-colors uppercase tracking-[0.1em]">
                              <TrendingUp size={16} /> <span className="hidden sm:inline">Insights</span>
-                          </button>
-                          <button className="flex items-center gap-2 text-[10px] font-black text-slate-400 hover:text-slate-900 transition-colors uppercase tracking-[0.1em]">
-                             <MessageSquare size={16} /> 12 <span className="hidden sm:inline">Comments</span>
-                          </button>
+                          </Link>
+                          {entry.type === "post" && (
+                             <button onClick={() => setOpenComments(openComments === entry.item.id ? null : entry.item.id)} aria-expanded={openComments === entry.item.id} className="flex items-center gap-2 text-[10px] font-black text-slate-400 hover:text-slate-900 transition-colors uppercase tracking-[0.1em]">
+                                <MessageSquare size={16} /> {entry.item.commentsCount} <span className="hidden sm:inline">Comments</span>
+                             </button>
+                          )}
                        </div>
                        <div className="flex gap-2 sm:gap-4">
-                          <button className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all"><Bookmark size={20} /></button>
-                          <button className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all"><Share2 size={20} /></button>
+                          <button onClick={() => toggleSaved(entry.type, entry.item.id)} aria-label="Save" aria-pressed={isSaved(entry.type, entry.item.id)} className={cn("h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all", isSaved(entry.type, entry.item.id) && "text-[#f97316]")}><Bookmark size={20} fill={isSaved(entry.type, entry.item.id) ? "currentColor" : "none"} /></button>
+                          <button className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all" onClick={() => handleShare(entry)} aria-label="Share"><Share2 size={20} /></button>
                        </div>
                     </div>
+                    {entry.type === "post" && openComments === entry.item.id && (
+                       <PostComments
+                         postId={entry.item.id}
+                         onAdded={() => posts.patch((items) => items.map((p) => (p.id === entry.item.id ? { ...p, commentsCount: p.commentsCount + 1 } : p)))}
+                       />
+                    )}
                  </div>
               ))}
+              {posts.isLoading && <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-[#f97316]" size={28} /></div>}
+              {!posts.isLoading && activityFeed.length === 0 && (
+                 <div className="py-24 text-center bg-white border border-dashed border-slate-200 rounded-2xl">
+                    <p className="text-sm text-slate-400 font-medium">{posts.error ? "The feed could not be loaded. Please try again." : "No updates yet. Be the first to share one."}</p>
+                 </div>
+              )}
+              <LoadMore show={posts.hasMore} loading={posts.isLoadingMore} onClick={posts.loadMore} />
            </div>
         </div>
 
@@ -245,14 +278,14 @@ export default function DashboardHome() {
                  <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse"></div>
               </div>
               <div className="space-y-6">
-                 {activityFeed.filter(i => i.type === 'job').slice(0, 3).map(job => (
-                    <div key={job.feedId} className="group cursor-pointer">
+                 {jobs.slice(0, 3).map(job => (
+                    <Link href="/dashboard/jobs" key={job.id} className="group cursor-pointer block">
                        <h5 className="text-sm font-bold text-slate-900 group-hover:text-[#f97316] transition-all leading-snug tracking-tight">{job.title}</h5>
                        <div className="flex items-center justify-between mt-2">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">{job.company}</p>
                           <span className="text-[9px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded uppercase">Active</span>
                        </div>
-                    </div>
+                    </Link>
                  ))}
               </div>
               <Link href="/dashboard/jobs" className="mt-8 flex items-center justify-center w-full py-3.5 bg-slate-900 text-[10px] font-black text-white hover:bg-[#f97316] transition-all rounded-xl shadow-lg shadow-slate-200 hover:shadow-orange-200 uppercase tracking-[0.2em]">
@@ -272,25 +305,5 @@ export default function DashboardHome() {
 
       </div>
     </div>
-  );
-}
-
-function Zap(props: any) {
-  return (
-    <svg 
-      {...props} 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={cn("lucide lucide-zap", props.className)}
-    >
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-    </svg>
   );
 }

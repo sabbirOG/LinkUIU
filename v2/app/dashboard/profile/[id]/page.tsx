@@ -1,38 +1,53 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import {
-  User, Mail, MapPin, Briefcase, GraduationCap, Globe,
-  Code, Link2, Pencil, Plus, FileText, ShieldCheck,
-  Star, Award, ChevronLeft, MoreVertical, Camera, Check,
-  X, Phone, MessageSquare, Users, BookOpen, Building2, 
-  Calendar, ExternalLink, Send, Share, Link, Settings
-} from "lucide-react";
+import React, { useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
+import useSWR from "swr";
+import {
+  User, Mail, MapPin, Briefcase, GraduationCap, Code, Link2, Pencil, Plus, ShieldCheck, Star, ChevronLeft, MoreVertical,
+  Camera, X, Phone, Users, Send, Share, Settings, Loader2,
+} from "lucide-react";
+import StatusPanel from "@/components/StatusPanel";
+import { getContact, getProfile, isUuid, uploadPhoto } from "@/lib/api";
 import { useGlobalStore } from "@/lib/store";
-import { storageService } from "@/lib/storage";
-import { Loader2 } from "lucide-react";
+import type { Education, Experience, ProfileUpdate, SocialLinks } from "@/lib/types";
+import { cn, shareLink } from "@/lib/utils";
+
+const LIMITS: Record<string, number> = { bio: 2000, job: 120, company: 120, location: 120, skills: 2000, achievements: 4000 };
+const NEW_EXPERIENCE: Experience = { title: "", company: "", period: "", desc: "" };
+const NEW_EDUCATION: Education = { degree: "", school: "", period: "", grade: "" };
+
+type EditValue = string | Experience | Education | SocialLinks;
+interface EditTarget { field: string; value: EditValue; index?: number }
+
+const splitList = (text: string) => text.split(",").map((s) => s.trim()).filter(Boolean);
+
+/** Accepts a username or a pasted profile link, and always returns a link to the right site. */
+function socialUrl(site: "github" | "linkedin", value: string) {
+  const username = value.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()?.replace(/^@/, "") ?? "";
+  return (site === "github" ? "https://github.com/" : "https://www.linkedin.com/in/") + encodeURIComponent(username);
+}
 
 // ─── EDIT MODAL ───────────────────────────────────────────────────────────────
 function EditModal({ field, value, onSave, onClose }: {
-  field: string; value: any; onSave: (v: any) => void; onClose: () => void;
+  field: string; value: EditValue; onSave: (v: EditValue) => Promise<boolean>; onClose: () => void;
 }) {
-  const [val, setVal] = useState(value);
-  const [formData, setFormData] = useState<any>(
-    field === "experience" 
-    ? (typeof value === 'object' ? value : { title: "", company: "", period: "", desc: "" })
-    : field === "education" 
-    ? (typeof value === 'object' ? value : { degree: "", school: "", period: "", grade: "" })
-    : field === "links"
-    ? (typeof value === 'object' ? value : { linkedin: "", github: "" })
-    : value
-  );
+  const [val, setVal] = useState(typeof value === "string" ? value : "");
+  const [formData, setFormData] = useState<Record<string, string>>(typeof value === "string" ? {} : { ...value });
+  const isComplex = typeof value !== "string";
+  const [isSaving, setIsSaving] = useState(false);
 
-  const isComplex = field === "experience" || field === "education" || field === "links";
+  const save = async () => {
+    setIsSaving(true);
+    const saved = await onSave(isComplex ? (formData as unknown as EditValue) : val.trim());
+    setIsSaving(false);
+    if (saved) onClose();
+  };
+
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
       <div className="bg-white rounded-2xl p-8 w-full max-w-xl shadow-2xl border border-slate-200" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -47,11 +62,11 @@ function EditModal({ field, value, onSave, onClose }: {
              <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">LinkedIn Username</label>
-                  <input value={formData.linkedin} onChange={e => setFormData({...formData, linkedin: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" placeholder="e.g. linkedin.com/in/username" />
+                  <input maxLength={150} value={formData.linkedin} onChange={e => setFormData({...formData, linkedin: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" placeholder="e.g. linkedin.com/in/username" />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">GitHub Username</label>
-                  <input value={formData.github} onChange={e => setFormData({...formData, github: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" placeholder="e.g. github.com/username" />
+                  <input maxLength={150} value={formData.github} onChange={e => setFormData({...formData, github: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" placeholder="e.g. github.com/username" />
                 </div>
              </div>
            ) : field === "experience" ? (
@@ -59,20 +74,20 @@ function EditModal({ field, value, onSave, onClose }: {
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Title</label>
-                    <input value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                    <input maxLength={150} value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Company</label>
-                    <input value={formData.company} onChange={e => setFormData({...formData, company: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                    <input maxLength={150} value={formData.company} onChange={e => setFormData({...formData, company: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                   </div>
                </div>
                <div className="space-y-1.5">
                   <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Duration (e.g. 2021 - Present)</label>
-                  <input value={formData.period} onChange={e => setFormData({...formData, period: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                  <input maxLength={150} value={formData.period} onChange={e => setFormData({...formData, period: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                </div>
                <div className="space-y-1.5">
                   <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Description</label>
-                  <textarea rows={4} value={formData.desc} onChange={e => setFormData({...formData, desc: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border resize-none" />
+                  <textarea rows={4} maxLength={2000} value={formData.desc} onChange={e => setFormData({...formData, desc: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border resize-none" />
                </div>
              </>
            ) : field === "education" ? (
@@ -80,34 +95,34 @@ function EditModal({ field, value, onSave, onClose }: {
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Degree</label>
-                    <input value={formData.degree} onChange={e => setFormData({...formData, degree: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                    <input maxLength={150} value={formData.degree} onChange={e => setFormData({...formData, degree: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">School / Uni</label>
-                    <input value={formData.school} onChange={e => setFormData({...formData, school: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                    <input maxLength={150} value={formData.school} onChange={e => setFormData({...formData, school: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                   </div>
                </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Duration</label>
-                    <input value={formData.period} onChange={e => setFormData({...formData, period: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                    <input maxLength={150} value={formData.period} onChange={e => setFormData({...formData, period: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest">CGPA / Grade</label>
-                    <input value={formData.grade} onChange={e => setFormData({...formData, grade: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
+                    <input maxLength={150} value={formData.grade} onChange={e => setFormData({...formData, grade: e.target.value})} className="w-full bg-slate-50 border-slate-100 px-4 py-3 rounded-xl text-sm font-semibold outline-none focus:border-[#f97316] border" />
                   </div>
                </div>
              </>
            ) : field === "bio" ? (
-            <textarea rows={5} value={val} onChange={e => setVal(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 outline-none focus:border-[#f97316] resize-none transition-all bg-slate-50" />
+            <textarea rows={5} maxLength={LIMITS.bio} value={val} onChange={e => setVal(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 outline-none focus:border-[#f97316] resize-none transition-all bg-slate-50" />
            ) : (
-            <input value={val} onChange={e => setVal(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 outline-none focus:border-[#f97316] transition-all bg-slate-50" />
+            <input maxLength={LIMITS[field]} value={val} onChange={e => setVal(e.target.value)} className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 outline-none focus:border-[#f97316] transition-all bg-slate-50" />
            )}
         </div>
 
         <div className="flex gap-4 mt-10">
           <button onClick={onClose} className="flex-1 py-4 bg-slate-100 rounded-xl text-[11px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-200 transition-all">Cancel</button>
-          <button onClick={() => { onSave(isComplex ? formData : val); onClose(); }} className="flex-1 py-4 bg-[#0f172a] text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-[#f97316] transition-all active:scale-[0.98] shadow-lg shadow-slate-200">Save Snapshot</button>
+          <button onClick={save} disabled={isSaving} className="flex-1 py-4 bg-[#0f172a] text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-[#f97316] transition-all active:scale-[0.98] shadow-lg shadow-slate-200">Save Snapshot</button>
         </div>
       </div>
     </div>
@@ -118,45 +133,37 @@ function EditModal({ field, value, onSave, onClose }: {
 export default function ProfilePage() {
   const params = useParams();
   const router = useRouter();
-  const { alumni, currentUser, updateProfile, toggleConnection, isLoaded } = useGlobalStore();
+  const { currentUser, updateProfile, connectionWith, connect, accept, disconnect, notify, attempt } = useGlobalStore();
   const rawId = params.id as string;
+  const isSelf = rawId === "self" || rawId === currentUser?.id;
+
+  const { data: other, error, isLoading, mutate } = useSWR(
+    currentUser && !isSelf && isUuid(rawId) ? ["profile", rawId] : null, () => getProfile(rawId));
+  const { data: contact } = useSWR(currentUser && isSelf ? ["contact", currentUser.id] : null, () => getContact(currentUser!.id));
+  const profile = isSelf ? currentUser : other;
 
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !currentUser) return;
-
-    try {
-      setIsUploading(true);
-      const publicUrl = await storageService.uploadProfilePhoto(currentUser.id, file);
-      await updateProfile({ profile_photo: publicUrl });
-    } catch (err: any) {
-      alert("Failed to upload photo: " + err.message);
-    } finally {
-      setIsUploading(false);
-    }
+    setIsUploading(true);
+    await attempt(async () => { await updateProfile({ photo: await uploadPhoto(currentUser.id, file) }); });
+    setIsUploading(false);
   };
 
-  const profile = useMemo(() => {
-    if (!currentUser) return alumni[0] || {};
-    if (rawId === "self" || rawId === currentUser.id) {
-       return { ...currentUser, isSelf: true };
-    }
-    const target = alumni.find(a => a.id === rawId) || alumni[0] || {};
-    return { ...target, isSelf: false };
-  }, [rawId, alumni, currentUser]);
-
-  const isConnectedToProfile = useMemo(() => {
-    const target = alumni.find(a => a.id === rawId);
-    return target?.isConnected ?? false;
-  }, [alumni, rawId]);
+  const connection = connectionWith(rawId);
+  const handleConnect = () => {
+    if (connection === "none") return connect(rawId);
+    if (connection === "incoming") return accept(rawId);
+    if (window.confirm(connection === "connected" ? "Remove this connection?" : "Cancel your connection request?")) return disconnect(rawId);
+  };
 
   const [activeTab, setActiveTab] = useState<"about" | "experience" | "education" | "achievements">("about");
-  const [editModal, setEditModal] = useState<{ field: string; value: string } | null>(null);
+  const [editModal, setEditModal] = useState<EditTarget | null>(null);
   
-  // Connection state managed by store via toggleConnection
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreMenuRef = React.useRef<HTMLDivElement>(null);
 
@@ -170,45 +177,30 @@ export default function ProfilePage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleSave = (field: string, value: any) => {
-    if (field === "skills") {
-      const skillsArray = value.split(",").map((name: string) => name.trim()).filter((s: string) => s !== "");
-      updateProfile({ skills: skillsArray });
-    } else if (field === "achievements") {
-      const array = value.split(",").map((s: string) => s.trim()).filter((s: string) => s !== "");
-      updateProfile({ achievements: array });
-    } else if (field === "experience") {
-      const currentExp = currentUser?.experience || [];
-      // Find and Replace or Append
-      const existsIdx = currentExp.findIndex((e: any) => e.company === value.company && e.title === value.title);
-      const newExp = [...currentExp];
-      if (existsIdx >= 0) newExp[existsIdx] = value;
-      else newExp.unshift(value);
-      updateProfile({ experience: newExp });
-    } else if (field === "education") {
-      const currentEdu = currentUser?.education || [];
-      const existsIdx = currentEdu.findIndex((e: any) => e.school === value.school && e.degree === value.degree);
-      const newEdu = [...currentEdu];
-      if (existsIdx >= 0) newEdu[existsIdx] = value;
-      else newEdu.unshift(value);
-      updateProfile({ education: newEdu });
-    } else {
-      updateProfile({ [field]: value });
+  const handleSave = ({ field, index }: EditTarget, value: EditValue): Promise<boolean> => {
+    if (typeof value === "string") {
+      const isList = field === "skills" || field === "achievements";
+      return updateProfile({ [field]: isList ? splitList(value) : value } as ProfileUpdate);
     }
+    if (field === "links") return updateProfile({ links: value as SocialLinks });
+    const key = field as "experience" | "education";
+    const list = [...(currentUser?.[key] ?? [])] as EditValue[];
+    if (index === undefined) list.unshift(value); else list[index] = value;
+    return updateProfile({ [key]: list } as ProfileUpdate);
   };
 
-  if (!isLoaded) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Identity...</div>;
+  if (isLoading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Identity...</div>;
+  if (error) return <StatusPanel title="Profile Unavailable" message="This profile could not be loaded. Please try again." onRetry={() => mutate()} />;
+  if (!profile) return <StatusPanel title="Profile Not Found" message="This member does not exist or is no longer on LinkedUIU." href="/dashboard/directory" action="Open Directory" />;
 
-  const tabs: { key: "about" | "experience" | "education" | "achievements"; label: string; icon: any }[] = [
+  const tabs: { key: "about" | "experience" | "education" | "achievements"; label: string; icon: typeof User }[] = [
     { key: "about", label: "About", icon: User },
     { key: "experience", label: "Experience", icon: Briefcase },
     { key: "education", label: "Education", icon: GraduationCap },
     { key: "achievements", label: "Achievements", icon: Star },
   ];
 
-  const skillsList = typeof profile.skills === "string" 
-    ? profile.skills.split(",").map((s: string) => s.trim()).filter((s: string) => s !== "")
-    : Array.isArray(profile.skills) ? profile.skills : [];
+  const skillsList = profile.skills;
 
   return (
     <div className="min-h-screen bg-[#f8f9fb] pb-24">
@@ -237,9 +229,9 @@ export default function ProfilePage() {
               {/* Avatar */}
               <div className="relative shrink-0">
                 <div className="h-32 w-32 sm:h-40 sm:w-40 rounded-[32px] bg-slate-50 border-4 border-white shadow-2xl flex items-center justify-center text-5xl font-black text-[#f97316] overflow-hidden">
-                  {profile.profile_photo ? (
+                  {profile.photo ? (
                     <img 
-                      src={profile.profile_photo} 
+                      src={profile.photo} 
                       alt={profile.name} 
                       className="h-full w-full object-cover"
                     />
@@ -253,10 +245,12 @@ export default function ProfilePage() {
                     </div>
                   )}
                 </div>
+                {profile.verified && (
                 <div className="absolute -bottom-2 -right-2 h-10 w-10 sm:h-12 sm:w-12 bg-[#f97316] text-white rounded-2xl flex items-center justify-center border-4 border-white shadow-xl animate-in zoom-in duration-500">
                   <ShieldCheck size={24} strokeWidth={3} />
                 </div>
-                {profile.isSelf && (
+                )}
+                {isSelf && (
                   <>
                     <input 
                       type="file" 
@@ -285,29 +279,31 @@ export default function ProfilePage() {
                       <div className="px-3 py-1 bg-orange-50 border border-orange-100/50 text-[#f97316] font-black text-[9px] uppercase tracking-widest rounded-lg">Institutional Identity</div>
                     </div>
                     <div className="flex items-center justify-center lg:justify-start gap-2 text-lg sm:text-xl text-slate-500 font-bold tracking-tight">
-                      {profile.job ? (
-                        <span>{profile.job}</span>
-                      ) : profile.isSelf ? (
-                        <button onClick={() => setEditModal({ field: "job", value: "" })} className="text-slate-300 hover:text-[#f97316] italic text-sm">Define Role</button>
-                      ) : null}
-                      
-                      {profile.company && <span className="text-slate-200">/</span>}
-                      
-                      {profile.company && (
-                        <span className="text-slate-900">{profile.company}</span>
+                      {isSelf ? (
+                        <>
+                          <button onClick={() => setEditModal({ field: "job", value: profile.job })} className={profile.job ? "hover:text-[#f97316] transition-colors" : "text-slate-300 hover:text-[#f97316] italic text-sm"}>{profile.job || "Define Role"}</button>
+                          <span className="text-slate-200">/</span>
+                          <button onClick={() => setEditModal({ field: "company", value: profile.company })} className={profile.company ? "text-slate-900 hover:text-[#f97316] transition-colors" : "text-slate-300 hover:text-[#f97316] italic text-sm"}>{profile.company || "Define Company"}</button>
+                        </>
+                      ) : (
+                        <>
+                          {profile.job && <span>{profile.job}</span>}
+                          {profile.job && profile.company && <span className="text-slate-200">/</span>}
+                          {profile.company && <span className="text-slate-900">{profile.company}</span>}
+                        </>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 pt-1 text-[11px] font-black text-slate-400 uppercase tracking-widest">
-                      <span className="flex items-center gap-2"><MapPin size={14} className="text-[#f97316]" /> {profile.location}</span>
-                      <span className="flex items-center gap-2"><GraduationCap size={14} className="text-[#f97316]" /> UIU · {profile.dept} · {profile.batch}</span>
+                      <span className="flex items-center gap-2"><MapPin size={14} className="text-[#f97316]" /> {isSelf ? <button onClick={() => setEditModal({ field: "location", value: profile.location })} className="uppercase hover:text-[#f97316] transition-colors">{profile.location || "Define Location"}</button> : profile.location || "Not set"}</span>
+                      <span className="flex items-center gap-2"><GraduationCap size={14} className="text-[#f97316]" /> {["UIU", profile.dept, profile.batch].filter(Boolean).join(" · ")}</span>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="flex items-center justify-center gap-3 w-full sm:w-auto">
-                    {profile.isSelf ? (
+                    {isSelf ? (
                       <>
-                        <button onClick={() => setEditModal({ field: "bio", value: profile.bio || "" })} className="flex-1 sm:flex-none px-8 py-3.5 bg-slate-900 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl hover:bg-[#f97316] transition-all active:scale-95 shadow-xl shadow-slate-200">
+                        <button onClick={() => setEditModal({ field: "bio", value: profile.bio })} className="flex-1 sm:flex-none px-8 py-3.5 bg-slate-900 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl hover:bg-[#f97316] transition-all active:scale-95 shadow-xl shadow-slate-200">
                            Edit Portal
                         </button>
                       </>
@@ -319,8 +315,8 @@ export default function ProfilePage() {
                         >
                            Message
                         </Link>
-                        <button onClick={() => toggleConnection(rawId)} className={cn("flex-1 sm:flex-none h-12 px-8 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all shadow-xl active:scale-95", isConnectedToProfile ? "bg-slate-100 text-slate-400" : "bg-[#f97316] text-white shadow-orange-100")}>
-                          {isConnectedToProfile ? "Connected" : "Connect"}
+                        <button onClick={handleConnect} className={cn("flex-1 sm:flex-none h-12 px-8 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all shadow-xl active:scale-95", (connection === "connected" || connection === "requested") ? "bg-slate-100 text-slate-400" : "bg-[#f97316] text-white shadow-orange-100")}>
+                          {{ none: "Connect", requested: "Requested", incoming: "Accept", connected: "Connected" }[connection]}
                         </button>
                       </>
                     )}
@@ -334,19 +330,23 @@ export default function ProfilePage() {
                       </button>
                       {isMoreOpen && (
                         <div className="absolute top-full right-0 mt-3 w-56 bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 py-3 animate-in fade-in slide-in-from-top-4 duration-300">
-                          <button onClick={() => setIsMoreOpen(false)} className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors">
+                          <button onClick={() => { setIsMoreOpen(false); attempt(async () => { if (await shareLink(profile.name, `/dashboard/profile/${profile.id}`)) notify("Link copied!"); }); }} className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors">
                             <Share size={16} className="text-[#f97316]" /> Share Profile
                           </button>
                           <button 
-                            onClick={() => { navigator.clipboard.writeText(window.location.href); setIsMoreOpen(false); alert("Link copied!"); }} 
+                            onClick={() => { setIsMoreOpen(false); attempt(async () => { await navigator.clipboard.writeText(`${window.location.origin}/dashboard/profile/${profile.id}`); notify("Link copied!"); }); }} 
                             className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors"
                           >
-                            <Link size={16} className="text-[#f97316]" /> Copy Hub Link
+                            <Link2 size={16} className="text-[#f97316]" /> Copy Hub Link
                           </button>
-                          <div className="h-px bg-slate-100 my-2" />
-                          <button onClick={() => setIsMoreOpen(false)} className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors">
-                            <Settings size={16} className="text-slate-400" /> Preferences
+                          {isSelf && (
+                            <>
+                              <div className="h-px bg-slate-100 my-2" />
+                              <button onClick={() => { setIsMoreOpen(false); setEditModal({ field: "name", value: profile.name }); }} className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors">
+                            <Settings size={16} className="text-slate-400" /> Edit Name
                           </button>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -357,19 +357,19 @@ export default function ProfilePage() {
 
             {/* Social Links Section */}
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-8">
-              {profile.links?.github && (
-                <a href={`https://${profile.links.github}`} className="flex items-center gap-3 px-5 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-[#f97316]/30 hover:text-[#f97316] transition-all">
+              {profile.links.github && (
+                <a href={socialUrl("github", profile.links.github)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-5 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-[#f97316]/30 hover:text-[#f97316] transition-all">
                   <Code size={16} /> GitHub
                 </a>
               )}
-              {profile.links?.linkedin && (
-                <a href={`https://${profile.links.linkedin}`} className="flex items-center gap-3 px-5 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-[#f97316]/30 hover:text-[#f97316] transition-all">
+              {profile.links.linkedin && (
+                <a href={socialUrl("linkedin", profile.links.linkedin)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-5 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-[#f97316]/30 hover:text-[#f97316] transition-all">
                   <Link2 size={16} /> LinkedIn
                 </a>
               )}
-              {profile.isSelf && (
+              {isSelf && (
                 <button 
-                  onClick={() => setEditModal({ field: "links", value: profile.links || { linkedin: "", github: "" } })}
+                  onClick={() => setEditModal({ field: "links", value: profile.links })}
                   className="flex items-center gap-2 px-5 py-2.5 border border-dashed border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all"
                 >
                    <Plus size={16} /> Add Link
@@ -408,7 +408,7 @@ export default function ProfilePage() {
                   <div className="space-y-8">
                     <div className="flex items-center justify-between">
                       <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f97316]">Professional Profile</h2>
-                      {profile.isSelf && <button onClick={() => setEditModal({ field: "bio", value: profile.bio || "" })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={16} /></button>}
+                      {isSelf && <button onClick={() => setEditModal({ field: "bio", value: profile.bio })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={16} /></button>}
                     </div>
                     <p className="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed tracking-tight italic opacity-80">{profile.bio || "No professional bio provided yet."}</p>
                   </div>
@@ -416,7 +416,7 @@ export default function ProfilePage() {
                   <div className="pt-16 border-t border-slate-50 space-y-8">
                     <div className="flex items-center justify-between">
                       <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-900">Expertise Matrix</h3>
-                      {profile.isSelf && (
+                      {isSelf && (
                         <button 
                           onClick={() => setEditModal({ field: "skills", value: skillsList.join(", ") })}
                           className="h-10 w-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-lg active:scale-95 transition-all"
@@ -438,7 +438,7 @@ export default function ProfilePage() {
 
               {activeTab === "experience" && (
                 <div className="space-y-10 animate-in fade-in duration-500">
-                    {(profile.experience || []).map((exp: any, i: number) => (
+                    {profile.experience.map((exp, i) => (
                       <div key={i} className="flex gap-6 group relative">
                          <div className="h-16 w-16 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-center text-[#f97316] shrink-0 group-hover:bg-[#f97316] group-hover:text-white transition-all duration-300">
                             <Briefcase size={32} />
@@ -451,14 +451,14 @@ export default function ProfilePage() {
                             <p className="text-sm font-black text-[#f97316] uppercase tracking-[0.1em]">{exp.company}</p>
                             <p className="text-base font-medium text-slate-500 mt-4 leading-relaxed max-w-2xl">{exp.desc}</p>
                          </div>
-                         {profile.isSelf && (
-                           <button onClick={() => setEditModal({ field: "experience", value: exp })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={18} /></button>
+                         {isSelf && (
+                           <button onClick={() => setEditModal({ field: "experience", value: exp, index: i })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={18} /></button>
                          )}
                       </div>
                     ))}
-                    {profile.isSelf && (
+                    {isSelf && (
                       <button 
-                        onClick={() => setEditModal({ field: "experience", value: "" })}
+                        onClick={() => setEditModal({ field: "experience", value: NEW_EXPERIENCE })}
                         className="w-full h-20 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all shadow-sm"
                       >
                         <Plus size={24} /> Register Experience
@@ -469,7 +469,7 @@ export default function ProfilePage() {
 
               {activeTab === "education" && (
                 <div className="space-y-10 animate-in fade-in duration-500">
-                    {(profile.education || []).map((edu: any, i: number) => (
+                    {profile.education.map((edu, i) => (
                       <div key={i} className="flex gap-6 group relative">
                          <div className="h-16 w-16 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-center text-[#f97316] shrink-0 group-hover:bg-[#f97316] group-hover:text-white transition-all duration-300">
                             <GraduationCap size={32} />
@@ -484,14 +484,14 @@ export default function ProfilePage() {
                                <span className="px-3 py-1.5 bg-slate-900 text-white text-[9px] font-black rounded-lg uppercase tracking-widest shadow-lg shadow-slate-200">{edu.grade}</span>
                             </div>
                          </div>
-                         {profile.isSelf && (
-                           <button onClick={() => setEditModal({ field: "education", value: edu })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={18} /></button>
+                         {isSelf && (
+                           <button onClick={() => setEditModal({ field: "education", value: edu, index: i })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={18} /></button>
                          )}
                       </div>
                     ))}
-                    {profile.isSelf && (
+                    {isSelf && (
                       <button 
-                        onClick={() => setEditModal({ field: "education", value: "" })}
+                        onClick={() => setEditModal({ field: "education", value: NEW_EDUCATION })}
                         className="w-full h-20 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all shadow-sm"
                       >
                         <Plus size={24} /> Register Education
@@ -502,20 +502,20 @@ export default function ProfilePage() {
               
               {activeTab === "achievements" && (
                 <div className="space-y-4 animate-in fade-in duration-500">
-                   {(profile.achievements || []).map((ach: string, i: number) => (
+                   {profile.achievements.map((ach, i) => (
                      <div key={i} className="flex items-center gap-6 p-6 bg-slate-50 border border-slate-100 rounded-2xl group hover:border-[#f97316]/30 transition-all shadow-sm">
                         <div className="h-12 w-12 bg-white rounded-xl flex items-center justify-center text-[#f97316] shadow-sm group-hover:bg-[#f97316] group-hover:text-white transition-all">
                            <Star size={24} strokeWidth={3} />
                         </div>
                         <span className="text-base font-black text-slate-900 flex-1 tracking-tight">{ach}</span>
-                        {profile.isSelf && (
-                           <button onClick={() => setEditModal({ field: "achievements", value: (profile.achievements || []).join(", ") })} className="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all shadow-sm"><Pencil size={16} /></button>
+                        {isSelf && (
+                           <button onClick={() => setEditModal({ field: "achievements", value: profile.achievements.join(", ") })} className="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all shadow-sm"><Pencil size={16} /></button>
                          )}
                      </div>
                    ))}
-                   {profile.isSelf && (
+                   {isSelf && (
                       <button 
-                        onClick={() => setEditModal({ field: "achievements", value: (profile.achievements || []).join(", ") })}
+                        onClick={() => setEditModal({ field: "achievements", value: profile.achievements.join(", ") })}
                         className="w-full h-20 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all shadow-sm"
                       >
                         <Plus size={24} /> Submit Achievement
@@ -540,17 +540,17 @@ export default function ProfilePage() {
                </div>
                <div className="relative z-10 space-y-1">
                   <h3 className="text-3xl font-black tracking-tighter leading-none">{profile.dept || "Academic Dept"}</h3>
-                  <p className="text-[#f97316] text-xs font-black uppercase tracking-[0.2em]">Wave {profile.batch}</p>
+                  <p className="text-[#f97316] text-xs font-black uppercase tracking-[0.2em]">{profile.batch ? `Wave ${profile.batch}` : ""}</p>
                   <p className="text-white/40 text-[9px] font-black uppercase tracking-[0.3em] pt-4 border-t border-white/10 mt-6">United International University</p>
                </div>
                <div className="relative z-10 flex items-center justify-between pt-2">
                   <div className="flex items-center gap-2 text-[10px] font-black text-white/60 uppercase tracking-widest">
-                    <Users size={14} className="text-[#f97316]" /> {profile.connections_count || 0} Professional Nodes
+                    <Users size={14} className="text-[#f97316]" /> {profile.connectionsCount} Professional Nodes
                   </div>
                </div>
             </div>
 
-            {!profile.isSelf && (
+            {!isSelf && (
                <div className="bg-white border border-slate-200/60 rounded-[32px] p-8 space-y-6 shadow-sm">
                  <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Interaction Portal</h3>
                  <div className="space-y-3">
@@ -561,10 +561,10 @@ export default function ProfilePage() {
                      <Send size={16} /> Request Intel
                    </Link>
                    <button 
-                     onClick={() => toggleConnection(rawId)}
+                     onClick={handleConnect}
                      className="w-full h-14 bg-slate-50 text-slate-900 border border-slate-100 rounded-2xl font-black uppercase tracking-[0.2em] text-[11px] hover:bg-white hover:border-[#f97316]/30 transition-all active:scale-95 flex items-center justify-center"
                    >
-                     {isConnectedToProfile ? "Linked in Graph" : "Connect Node"}
+                     {{ none: "Connect Node", requested: "Request Sent", incoming: "Accept Request", connected: "Linked in Graph" }[connection]}
                    </button>
                  </div>
                  <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest text-center">Verified Peer Communication</p>
@@ -578,14 +578,14 @@ export default function ProfilePage() {
                     <div className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 shrink-0"><Mail size={18} /></div>
                     <div className="space-y-0.5 overflow-hidden">
                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Digital Mail</p>
-                       <p className="text-sm font-bold text-slate-900 truncate">{profile.email}</p>
+                       <p className="text-sm font-bold text-slate-900 truncate">{contact?.email || "Private Connection"}</p>
                     </div>
                  </div>
                  <div className="flex items-start gap-4">
                     <div className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 shrink-0"><Phone size={18} /></div>
                     <div className="space-y-0.5">
                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Mobile Line</p>
-                       <p className="text-sm font-bold text-slate-900">{profile.phone || "Private Connection"}</p>
+                       <p className="text-sm font-bold text-slate-900">{contact?.phone || "Private Connection"}</p>
                     </div>
                  </div>
               </div>
@@ -600,7 +600,7 @@ export default function ProfilePage() {
         <EditModal 
           field={editModal.field} 
           value={editModal.value} 
-          onSave={(v) => handleSave(editModal.field, v)} 
+          onSave={(v) => handleSave(editModal, v)} 
           onClose={() => setEditModal(null)} 
         />
       )}
