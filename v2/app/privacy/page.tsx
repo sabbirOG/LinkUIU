@@ -22,7 +22,6 @@ export default function PrivacyPage() {
           "Job applications: your cover letter and any resume you attach.",
           "Errors: if the app fails, the error and the type of page it happened on, without your name. We delete these after about 30 days.",
         ] },
-        { heading: "If you sign in with Google", text: "Google shares your name and email address with us so we can create your account. We never see your Google password, and we do not post anything to your Google account." },
         { heading: "How we use it", points: [
           "To show your profile to other members and help people find you.",
           "To deliver messages, job applications, event registrations and notifications.",

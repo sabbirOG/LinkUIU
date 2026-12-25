@@ -30,14 +30,14 @@ export default function SignInWall() {
 function Wall() {
   const path = usePathname();
   const params = useSearchParams();
-  // Google sends people back here with an error when their address is refused.
+  // Supabase sends people back here with an error when a link from an email has expired.
   const wasRefused = params.has("error") || (typeof window !== "undefined" && window.location.hash.includes("error="));
   const query = wasRefused ? "" : params.toString();
   const purpose = PAGES.find(([start]) => path.startsWith(start))?.[1] ?? "see your feed";
   const button = "w-full h-14 rounded-2xl text-[15px] font-black flex items-center justify-center gap-2 transition-all active:scale-[0.99]";
   return (
     <AuthShell headline="Your UIU network," accent="for life." title="Sign in to continue" subtitle={`You need a LinkedUIU account to ${purpose}.`}>
-      {wasRefused && <div className="mb-6"><FormError message="We could not sign you in. Please choose your UIU Google account, ending in uiu.ac.bd." /></div>}
+      {wasRefused && <div className="mb-6"><FormError message="That link has expired or was already used. Please sign in, or ask for a new one." /></div>}
       <div className="space-y-3">
         <Link href={`/login?next=${encodeURIComponent(query ? `${path}?${query}` : path)}`} className={`${button} group bg-[#f97316] text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600`}>
           Sign in <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />

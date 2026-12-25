@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const label = "text-[9px] font-black uppercase tracking-widest text-slate-400 pl-1";
 const input = "w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs";
 
-/** Asked once, for members who joined with Google and so never filled in the registration form. */
+/** Asked once, for members whose account was created by staff, so they never filled in the registration form. */
 export default function CompleteProfile() {
   const { attempt, retryLoad, signOut } = useGlobalStore();
   const [userType, setUserType] = useState<UserType>("alumni");

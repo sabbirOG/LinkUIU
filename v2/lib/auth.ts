@@ -46,13 +46,6 @@ export const authService = {
     fail((await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } })).error);
   },
 
-  async signInWithGoogle() {
-    fail((await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/dashboard` },
-    })).error);
-  },
-
   async sendPasswordReset(email: string, captchaToken?: string) {
     requireUiuEmail(email);
     fail((await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password`, captchaToken })).error);

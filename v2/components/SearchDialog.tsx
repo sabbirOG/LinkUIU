@@ -3,29 +3,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
-import { Briefcase, Calendar, ChevronRight, Loader2, LogIn, Search, User, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { searchAll } from "@/lib/api";
 import { useDebounced } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-interface Item { id: string; title: string; detail: string; href: string; icon: LucideIcon; initial?: string }
+interface Item { id: string; title: string; detail: string; href: string }
 interface Group { name: string; items: Item[] }
 
-const SHORTCUTS: Group[] = [{
-  name: "Go to",
+const PAGES: Group[] = [{
+  name: "Frequently visited",
   items: [
-    { id: "people", title: "Alumni directory", detail: "Find people by department, batch or company", href: "/dashboard/directory", icon: Users },
-    { id: "jobs", title: "Jobs", detail: "Browse openings from verified alumni", href: "/dashboard/jobs", icon: Briefcase },
-    { id: "events", title: "Events", detail: "See what is coming up", href: "/dashboard/events", icon: Calendar },
-    { id: "me", title: "My profile", detail: "View and edit your details", href: "/dashboard/profile/self", icon: User },
-  ],
-}];
-const SIGNED_OUT: Group[] = [{
-  name: "Sign in to search people, jobs and events",
-  items: [
-    { id: "login", title: "Sign in", detail: "Use your LinkedUIU account", href: "/login", icon: LogIn },
-    { id: "register", title: "Create an account", detail: "With your UIU email address", href: "/register", icon: UserPlus },
+    { id: "people", title: "Alumni directory", detail: "People by department, batch or company", href: "/dashboard/directory" },
+    { id: "jobs", title: "Jobs", detail: "Openings posted by verified alumni", href: "/dashboard/jobs" },
+    { id: "events", title: "Events", detail: "Reunions, talks and workshops", href: "/dashboard/events" },
+    { id: "stories", title: "Alumni stories", detail: "Graduates on their work and time at UIU", href: "/interviews" },
   ],
 }];
 
@@ -35,120 +28,127 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // Nothing is selected until the member uses the arrow keys; Enter then opens the first result.
+  const [active, setActive] = useState(-1);
 
   const text = query.trim();
   const q = useDebounced(text);
   const { data, error } = useSWR(currentUser && q.length > 1 ? ["search", q] : null, () => searchAll(q), { revalidateOnFocus: false });
-  const isWaiting = !error && (q !== text || !data);
+  const isSearch = Boolean(currentUser) && text.length > 1;
+  const isWaiting = isSearch && !error && (q !== text || !data);
 
   // The browser's own modal: it holds keyboard focus inside and sits above everything else.
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
+    // showModal focuses the first control, which is Close; the search box is what people came for.
+    el?.querySelector<HTMLElement>("[data-first]")?.focus();
     return () => el?.close();
   }, []);
 
-  let groups: Group[] = SHORTCUTS;
-  if (!currentUser) groups = SIGNED_OUT;
-  else if (text.length > 1) {
+  let groups: Group[] = currentUser ? PAGES : [];
+  if (isSearch) {
     groups = isWaiting || !data ? [] : [
-      { name: "People", items: data.alumni.map((p) => ({ id: p.id, title: p.name, detail: [p.job, p.company].filter(Boolean).join(" at ") || [p.dept, p.batch].filter(Boolean).join(" · "), href: `/dashboard/profile/${p.id}`, icon: User, initial: p.name.charAt(0) })) },
-      { name: "Jobs", items: data.jobs.map((j) => ({ id: j.id, title: j.title, detail: `${j.company} · ${j.type}`, href: `/dashboard/jobs?q=${encodeURIComponent(j.title)}`, icon: Briefcase })) },
-      { name: "Events", items: data.events.map((e) => ({ id: e.id, title: e.title, detail: `${e.day} ${e.month} · ${e.location}`, href: `/dashboard/events?q=${encodeURIComponent(e.title)}`, icon: Calendar })) },
+      { name: "People", items: data.alumni.map((p) => ({ id: p.id, title: p.name, detail: [p.job, p.company].filter(Boolean).join(", ") || [p.dept, p.batch && `Batch ${p.batch}`].filter(Boolean).join(", "), href: `/dashboard/profile/${p.id}` })) },
+      { name: "Jobs", items: data.jobs.map((j) => ({ id: j.id, title: j.title, detail: `${j.company}, ${j.type}`, href: `/dashboard/jobs?q=${encodeURIComponent(j.title)}` })) },
+      { name: "Events", items: data.events.map((e) => ({ id: e.id, title: e.title, detail: `${e.day} ${e.month}, ${e.location}`, href: `/dashboard/events?q=${encodeURIComponent(e.title)}` })) },
     ].filter((g) => g.items.length);
   }
   const items = groups.flatMap((g) => g.items);
 
-  const open = (item?: Item) => {
-    if (!item) return;
+  const go = (href: string) => {
     onClose();
-    router.push(item.href);
+    router.push(href);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser) return go("/login");
+    const item = items[active] ?? (isSearch ? items[0] : undefined);
+    if (item) go(item.href);
   };
 
   const handleKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      open(items[active]);
-    } else if (items.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-      e.preventDefault();
-      const next = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-      setActive(next);
-      list.current?.querySelectorAll("[role=option]")[next]?.scrollIntoView({ block: "nearest" });
-    }
+    if (!items.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    e.preventDefault();
+    const next = e.key === "ArrowDown" ? (active + 1) % items.length : (active <= 0 ? items.length : active) - 1;
+    setActive(next);
+    list.current?.querySelectorAll("[role=option]")[next]?.scrollIntoView({ block: "nearest" });
   };
-
-  let message = "";
-  if (currentUser && !items.length) {
-    message = error ? "Search is not available right now. Please try again." : isWaiting ? "" : `No results for “${text}”. Check the spelling or try fewer words.`;
-  }
 
   return (
     <dialog
       ref={dialog}
-      aria-label="Search"
+      aria-labelledby="search-title"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === dialog.current) onClose(); }}
-      className="m-0 mx-auto mt-0 sm:mt-[12vh] w-full max-w-full sm:max-w-2xl h-dvh sm:h-auto max-h-dvh sm:max-h-[72vh] p-0 bg-white sm:rounded-3xl shadow-2xl overflow-hidden backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm"
+      className="m-0 w-full max-w-full h-dvh sm:h-fit max-h-dvh sm:max-h-[85vh] p-0 bg-white text-slate-900 border-t-4 border-[#f97316] shadow-xl overflow-y-auto backdrop:bg-slate-900/60"
     >
-      <div className="flex flex-col h-full sm:max-h-[72vh]">
-        <div className="flex items-center gap-3 px-5 sm:px-6 h-[72px] shrink-0 border-b border-slate-100">
-          {currentUser && text.length > 1 && isWaiting ? <Loader2 size={22} className="shrink-0 text-[#f97316] animate-spin" /> : <Search size={22} className="shrink-0 text-[#f97316]" />}
-          <input
-            autoFocus
-            value={query}
-            maxLength={60}
-            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
-            onKeyDown={handleKey}
-            placeholder="Search people, jobs and events"
-            aria-label="Search people, jobs and events"
-            role="combobox"
-            aria-expanded={items.length > 0}
-            aria-controls="search-results"
-            aria-activedescendant={items[active] && `search-${items[active].id}`}
-            className="flex-1 min-w-0 h-full bg-transparent text-lg font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium outline-none"
-          />
-          <button onClick={onClose} aria-label="Close search" className="shrink-0 h-9 w-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 hover:text-slate-900 transition-colors"><X size={18} /></button>
-        </div>
+      <div className="page-width py-8 sm:py-12">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center justify-between gap-6">
+            <h2 id="search-title" className="text-2xl sm:text-3xl font-bold tracking-tight">Search LinkedUIU</h2>
+            <button onClick={onClose} className="inline-flex items-center gap-2 text-base font-semibold text-slate-600 hover:text-slate-900 hover:underline underline-offset-4"><X size={20} /> Close</button>
+          </div>
 
-        <div ref={list} id="search-results" role="listbox" aria-label="Results" className="flex-1 overflow-y-auto p-3 min-h-[120px]">
-          {groups.map((group) => (
-            <div key={group.name} role="group" aria-label={group.name} className="mb-2 last:mb-0">
-              <p className="px-3 pt-3 pb-2 text-xs font-bold text-slate-500">{group.name}</p>
-              {group.items.map((item) => {
-                const isActive = items[active] === item;
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    id={`search-${item.id}`}
-                    role="option"
-                    aria-selected={isActive}
-                    tabIndex={-1}
-                    onMouseMove={() => setActive(items.indexOf(item))}
-                    onClick={() => open(item)}
-                    className={cn("w-full flex items-center gap-4 p-3 rounded-2xl text-left transition-colors", isActive && "bg-orange-50")}
-                  >
-                    <span className={cn("h-11 w-11 shrink-0 rounded-xl flex items-center justify-center font-black transition-colors", isActive ? "bg-[#f97316] text-white" : "bg-slate-100 text-slate-500")}>
-                      {item.initial ?? <Icon size={18} />}
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15px] font-bold text-slate-900 truncate">{item.title}</span>
-                      <span className="block text-sm font-medium text-slate-500 truncate">{item.detail}</span>
-                    </span>
-                    <ChevronRight size={18} className={cn("shrink-0 text-[#f97316] transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
-                  </button>
-                );
-              })}
+          {currentUser ? (
+            <form onSubmit={handleSubmit} role="search" className="mt-6 flex">
+              <input
+                data-first
+                value={query}
+                maxLength={60}
+                onChange={(e) => { setQuery(e.target.value); setActive(-1); }}
+                onKeyDown={handleKey}
+                placeholder="Name, company, job or event"
+                aria-label="Search people, jobs and events"
+                role="combobox"
+                aria-expanded={items.length > 0}
+                aria-controls="search-results"
+                aria-activedescendant={items[active] && `search-${items[active].id}`}
+                className="flex-1 min-w-0 h-14 px-5 border border-r-0 border-slate-400 text-lg placeholder:text-slate-500 outline-none focus:border-[#0f172a] focus:shadow-[inset_0_0_0_1px_#0f172a]"
+              />
+              <button aria-label="Search" className="h-14 px-5 sm:px-8 bg-[#0f172a] hover:bg-[#1e293b] text-white text-base font-semibold inline-flex items-center gap-2 transition-colors"><Search size={18} /> <span className="hidden sm:inline">Search</span></button>
+            </form>
+          ) : (
+            <div className="mt-5">
+              <p className="text-lg text-slate-700 leading-relaxed max-w-2xl">The directory, jobs and events are open to members only. Please sign in with your UIU email address to search them.</p>
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 mt-7">
+                <button data-first onClick={() => go("/login")} className="h-12 px-8 bg-[#0f172a] hover:bg-[#1e293b] text-white text-base font-semibold transition-colors">Sign in</button>
+                <button onClick={() => go("/register")} className="text-base font-semibold text-[#c2410c] hover:underline underline-offset-4">Create an account</button>
+                <button onClick={() => go("/interviews")} className="text-base font-semibold text-[#c2410c] hover:underline underline-offset-4">Read alumni stories</button>
+              </div>
             </div>
-          ))}
-          {message && <p role="status" className="px-6 py-14 text-center text-sm font-medium text-slate-500">{message}</p>}
-        </div>
+          )}
 
-        <div className="hidden sm:flex items-center gap-5 px-6 h-12 shrink-0 border-t border-slate-100 bg-slate-50 text-xs font-medium text-slate-500">
-          {[["↑ ↓", "to move"], ["Enter", "to open"], ["Esc", "to close"]].map(([key, label]) => (
-            <span key={key} className="flex items-center gap-2"><kbd className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 font-sans font-bold text-slate-600">{key}</kbd> {label}</span>
-          ))}
+          <div ref={list} id="search-results" role="listbox" aria-label="Results" className={cn(currentUser && "mt-8")}>
+            {groups.map((group) => (
+              <div key={group.name} role="group" aria-label={group.name} className="mb-8 last:mb-0">
+                <h3 className="text-base font-bold text-slate-500 pb-3 border-b border-slate-300">{group.name}</h3>
+                {group.items.map((item) => {
+                  const isActive = items[active] === item;
+                  return (
+                    <button
+                      key={item.id}
+                      id={`search-${item.id}`}
+                      role="option"
+                      aria-selected={isActive}
+                      tabIndex={-1}
+                      onClick={() => go(item.href)}
+                      className={cn("group w-full grid sm:grid-cols-[2fr_3fr] gap-x-8 gap-y-0.5 py-4 px-1 text-left border-b border-slate-200", isActive && "bg-slate-100")}
+                    >
+                      <span className={cn("text-lg font-semibold text-[#0f172a] group-hover:underline underline-offset-4", isActive && "underline")}>{item.title}</span>
+                      <span className="text-base text-slate-600 sm:pt-0.5">{item.detail}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            {isSearch && !items.length && (
+              <p role="status" className="text-lg text-slate-700">
+                {error ? "Search is not available at the moment. Please try again later." : isWaiting ? "Searching…" : `No results were found for “${text}”. Please check the spelling or use fewer words.`}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </dialog>

@@ -20,7 +20,7 @@
    - *Email:* keep "Confirm email" on and **connect your own SMTP provider** (possible on the free plan). The built-in sender only writes to members of your Supabase team, twice an hour. After connecting SMTP, raise the hourly email limit too.
    - *Rate limits:* see section 3. The defaults block a campus.
    - *Passwords:* set the minimum length to 8.
-   - *Google:* add the OAuth client, or remove the Google button.
+   - *Providers:* leave only Email switched on. The site has no Google or other social sign-in.
    - *Bot protection (optional, free):* create a Cloudflare Turnstile widget, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel and redeploy, then turn on CAPTCHA protection in Supabase with the secret key. In that order: the other way round blocks every sign-in until the redeploy finishes.
 5. **Vercel.** Set the root directory to `v2` and add the variables from `v2/.env.example`. Redeploy after changing them: they are fixed at build time.
 6. **Check on a preview deployment** with two accounts: sign up, confirm the email, reset a password, apply to a job with a resume, connect, and chat live in both directions.
@@ -37,7 +37,7 @@ Staff see a shield icon in the menu that opens the **Control Center** (`/dashboa
 | Activity | Who on staff did what, and errors that members ran into (kept 30 days) |
 
 - **Only verified alumni can post jobs**, because applicants hand over their CVs.
-- **Only UIU email addresses can have an account**, for alumni and students. The database refuses everything else, including Google accounts. This only proves anything while "Confirm email" is on, so never turn it off. To allow other addresses, change `is_uiu_email()` in the first migration and the matching rule in `v2/lib/auth.ts`.
+- **Only UIU email addresses can have an account**, for alumni and students. The database refuses everything else, however the account is created. This only proves anything while "Confirm email" is on, so never turn it off. To allow other addresses, change `is_uiu_email()` in the first migration and the matching rule in `v2/lib/auth.ts`.
 - Members type their own student ID and it is not checked. The Members tab warns when two accounts share one. Confirm who someone is before verifying them.
 - A suspended member loses all access at once, and keeps their data in case they are restored.
 - Members can delete their own account from the menu on their profile.

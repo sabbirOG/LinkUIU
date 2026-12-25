@@ -42,14 +42,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogle = async () => {
-    try {
-      await authService.signInWithGoogle();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
-    }
-  };
-
   return (
     <AuthShell headline="Your UIU network," accent="for life." title="Welcome back" subtitle="Use your UIU email address.">
       <form onSubmit={handleLogin} className="space-y-6">
@@ -62,13 +54,6 @@ export default function LoginPage() {
         <Captcha key={captchaRound} onToken={setCaptchaToken} />
         <SubmitButton busy={loading}>Sign in</SubmitButton>
       </form>
-
-      <div className="flex items-center gap-4 my-8 text-xs font-bold text-slate-400">
-        <span className="flex-1 h-px bg-slate-200" /> or <span className="flex-1 h-px bg-slate-200" />
-      </div>
-      <button onClick={handleGoogle} className="w-full h-14 rounded-2xl border border-slate-200 bg-white text-[15px] font-bold text-slate-900 flex items-center justify-center gap-3 hover:bg-slate-50 hover:border-slate-300 transition-all">
-        <img src="https://www.google.com/favicon.ico" alt="" className="h-5 w-5" /> Continue with your UIU Google account
-      </button>
 
       <p className="text-center text-sm font-medium text-slate-500 mt-10">
         New to LinkedUIU? <Link href="/register" className="text-[#f97316] font-bold hover:underline">Create an account</Link>
