@@ -44,7 +44,7 @@ export default function ConnectionsPage() {
   if (network.isLoading) return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center">
       <Loader2 className="animate-spin text-[#f97316] mb-4" size={28} />
-      <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading Network…</p>
+      <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading connections...</p>
     </div>
   );
 
@@ -59,10 +59,10 @@ export default function ConnectionsPage() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-8">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 text-[#f97316] font-black text-[10px] uppercase tracking-widest">
-                <Users size={14} strokeWidth={3} /> Professional Network
+                <Users size={14} strokeWidth={3} /> Your Network
               </div>
               <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 leading-none">
-                Connections <span className="text-slate-200 font-normal">Hub</span>
+                Connections
               </h1>
             </div>
 
@@ -75,7 +75,7 @@ export default function ConnectionsPage() {
                   activeTab === "my-network" ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600"
                 )}
               >
-                Network
+                Connections
               </button>
               <button
                 onClick={() => { setActiveTab("requests"); setSearchQuery(""); }}
@@ -84,7 +84,7 @@ export default function ConnectionsPage() {
                   activeTab === "requests" ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600"
                 )}
               >
-                Pulse
+                Requests
                 {pendingRequests.length > 0 && (
                   <span className="h-5 min-w-[20px] px-1.5 bg-[#f97316] text-white rounded-full flex items-center justify-center text-[9px] font-black animate-pulse">
                     {pendingRequests.length}
@@ -99,7 +99,7 @@ export default function ConnectionsPage() {
             <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#f97316] transition-colors" size={20} />
             <input
               type="text"
-              placeholder="Search your network..."
+              placeholder="Search your connections..."
               className="w-full pl-14 pr-6 py-4.5 bg-slate-50 border border-slate-100 focus:bg-white focus:border-[#f97316]/20 focus:ring-4 focus:ring-[#f97316]/5 rounded-[24px] text-[15px] font-medium text-slate-900 placeholder:text-slate-400 outline-none transition-all"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -115,7 +115,7 @@ export default function ConnectionsPage() {
         {activeTab === "requests" ? (
           <div className="space-y-6 animate-in fade-in duration-500">
             <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] px-2">
-              Pending Authorization · {filteredData.length}
+              Pending requests · {filteredData.length}
             </p>
 
             {filteredData.length > 0 ? (
@@ -167,8 +167,8 @@ export default function ConnectionsPage() {
                 <div className="h-20 w-20 bg-slate-50 rounded-[28px] flex items-center justify-center text-slate-200 mx-auto mb-6">
                   <UserCheck size={32} />
                 </div>
-                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">Queue Empty</h3>
-                <p className="text-sm text-slate-400 font-medium mt-1">No pending signals detected.</p>
+                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">No Pending Requests</h3>
+                <p className="text-sm text-slate-400 font-medium mt-1">New connection requests will appear here.</p>
               </div>
             )}
           </div>
@@ -177,7 +177,7 @@ export default function ConnectionsPage() {
           /* ── MY NETWORK TAB ─── */
           <div className="space-y-6 animate-in fade-in duration-500">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-2">
-               YOUR NETWORK - {currentUser?.connectionsCount ?? 0} MEMBERS
+               Your connections · {currentUser?.connectionsCount ?? 0}
             </p>
 
             {filteredData.length > 0 ? (
@@ -217,13 +217,13 @@ export default function ConnectionsPage() {
                         onClick={() => router.push(`/dashboard/messages?user=${person.id}`)}
                         className="flex-1 h-11 bg-white text-slate-900 text-[10px] font-black uppercase tracking-widest rounded-xl border border-slate-200 hover:border-[#f97316]/20 hover:text-[#f97316] transition-all flex items-center justify-center gap-2 active:scale-95"
                       >
-                        <MessageSquare size={14} /> Msg
+                        <MessageSquare size={14} /> Message
                       </button>
                       <Link
                         href={`/dashboard/profile/${person.id}`}
                         className="flex-1 h-11 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-[#f97316] transition-all flex items-center justify-center shadow-lg active:scale-95"
                       >
-                        Portal
+                        Profile
                       </Link>
                     </div>
                   </div>
@@ -239,7 +239,7 @@ export default function ConnectionsPage() {
                    href="/dashboard/directory"
                    className="h-12 px-10 bg-slate-950 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#f97316] transition-all flex items-center justify-center shadow-xl shadow-slate-200 active:scale-95"
                  >
-                   EXPLORE DIRECTORY
+                   Open Directory
                  </Link>
               </div>
             )}

@@ -119,10 +119,10 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-8">
              <div className="space-y-4">
                <div className="inline-flex items-center gap-2 text-[#f97316] font-black text-[10px] uppercase tracking-widest">
-                 <Briefcase size={14} strokeWidth={3} /> Career Hub
+                 <Briefcase size={14} strokeWidth={3} /> Careers
                </div>
                <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 leading-none">
-                 Professional <span className="text-slate-200 font-normal">Opportunities</span>
+                 Job <span className="text-slate-200 font-normal">Opportunities</span>
                </h1>
              </div>
              <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
@@ -146,7 +146,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
                 <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-[#f97316] transition-colors" size={20} />
                 <input 
                   type="text" 
-                  placeholder="Search by role, company or expertise..." 
+                  placeholder="Search by title or company..." 
                   className="w-full bg-slate-50 border border-slate-100 focus:bg-white focus:border-[#f97316]/20 focus:ring-4 focus:ring-[#f97316]/5 rounded-[20px] pl-14 pr-6 py-4 text-[14px] font-medium transition-all outline-none" 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
@@ -190,7 +190,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
                  <div className="space-y-6">
                     <div className="flex justify-between items-center px-1">
                         <h3 className="font-black text-[10px] uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
-                          <Target size={14} className="text-[#f97316]" /> Categorization
+                          <Target size={14} className="text-[#f97316]" /> Job Type
                         </h3>
                         <button onClick={() => setSelectedTypes(["All Employment"])} className="text-[10px] font-bold text-[#f97316] hover:underline">Reset</button>
                     </div>
@@ -224,7 +224,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
                 <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in" onClick={() => setIsMobileFilterOpen(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-8 animate-in slide-in-from-bottom duration-300 max-h-[80vh] overflow-y-auto">
                    <div className="flex justify-between items-center mb-8">
-                      <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">Employment Filters</h3>
+                      <h3 className="text-sm font-black uppercase tracking-widest text-slate-900">Job Type</h3>
                       <button onClick={() => setIsMobileFilterOpen(false)} className="h-10 w-10 bg-slate-100 rounded-full flex items-center justify-center"><X size={20} /></button>
                    </div>
                    <div className="grid grid-cols-2 gap-3 pb-8">
@@ -305,8 +305,8 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
                 <div className="py-24 text-center space-y-6 bg-white border border-dashed border-slate-200 rounded-3xl">
                    <div className="h-20 w-20 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-200 mx-auto shadow-sm"><Search size={32} /></div>
                    <div className="space-y-1">
-                      <h3 className="text-lg font-black text-slate-900 tracking-tight">{jobs.error ? "Could Not Load Jobs" : "No Active Vacancies"}</h3>
-                      <p className="text-sm text-slate-400 font-medium">{jobs.error ? "Please check your connection and try again." : "Try adjusting your filters to find matching opportunities."}</p>
+                      <h3 className="text-lg font-black text-slate-900 tracking-tight">{jobs.error ? "Could Not Load Jobs" : "No Jobs Found"}</h3>
+                      <p className="text-sm text-slate-400 font-medium">{jobs.error ? "Please check your connection and try again." : "Try a different search or job type."}</p>
                    </div>
                 </div>
               )}
@@ -319,7 +319,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-[2px] animate-in fade-in duration-300">
            <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
               <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center">
-                 <h2 className="text-lg font-bold text-slate-900 uppercase tracking-wide">Post Opportunity</h2>
+                 <h2 className="text-lg font-bold text-slate-900 uppercase tracking-wide">Post a Job</h2>
                  <button onClick={() => setIsPostModalOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={20} /></button>
               </div>
               
@@ -352,7 +352,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Description</label>
                     <textarea rows={4} maxLength={10000} placeholder="Describe the role and requirements..." value={newJob.description} onChange={e => setNewJob({...newJob, description: e.target.value})} className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-[#f97316] transition-all resize-none" />
                  </div>
-                 <button onClick={confirmPublish} disabled={isPublishing} className="w-full h-12 bg-[#0f172a] text-white rounded-xl font-bold uppercase tracking-widest text-[11px] hover:bg-slate-800 transition-all active:scale-95 shadow-lg shadow-slate-200">Submit Posting</button>
+                 <button onClick={confirmPublish} disabled={isPublishing} className="w-full h-12 bg-[#0f172a] text-white rounded-xl font-bold uppercase tracking-widest text-[11px] hover:bg-slate-800 transition-all active:scale-95 shadow-lg shadow-slate-200">Publish Job</button>
               </div>
            </div>
         </div>
@@ -396,7 +396,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
                     </div>
                  ) : (
                     <div className="space-y-4 animate-in fade-in">
-                       <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Position Overview</h3>
+                       <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Job Description</h3>
                        <p className="text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-wrap">{selectedJob.description || "No description provided."}</p>
                     </div>
                  )}

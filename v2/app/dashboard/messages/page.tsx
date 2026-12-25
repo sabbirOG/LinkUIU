@@ -169,7 +169,7 @@ function Messages() {
   if (!conversations && !error) return (
     <div className="h-[calc(100vh-100px)] flex flex-col items-center justify-center gap-6">
       <Loader2 className="animate-spin text-[#f97316]" size={40} />
-      <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Secure Protocol</p>
+      <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-300">Loading messages...</p>
     </div>
   );
 
@@ -184,7 +184,7 @@ function Messages() {
         )}>
           <div className="p-8 border-b border-slate-50 space-y-6">
             <div>
-              <p className="text-[10px] font-black text-[#f97316] uppercase tracking-[0.2em] mb-1">Signal Hub</p>
+              <p className="text-[10px] font-black text-[#f97316] uppercase tracking-[0.2em] mb-1">Messages</p>
               <h2 className="text-2xl font-black tracking-tighter text-slate-900">Conversations</h2>
             </div>
             <div className="relative group">
@@ -220,7 +220,7 @@ function Messages() {
                        <h4 className={cn("text-sm font-black truncate tracking-tight", isActive ? "text-white" : "text-slate-900")}>{other.name}</h4>
                        <span className="text-[9px] font-black uppercase opacity-40">{formatRelativeTime(convo.updatedAt)}</span>
                     </div>
-                    <p className="text-[11px] truncate opacity-60 font-bold uppercase tracking-tighter">{convo.lastMessage || "Initialize protocol"}</p>
+                    <p className="text-[11px] truncate opacity-60 font-bold uppercase tracking-tighter">{convo.lastMessage || "No messages yet"}</p>
                   </div>
                 </button>
               );
@@ -229,7 +229,7 @@ function Messages() {
                  <div className="h-16 w-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-200 mx-auto border border-dashed border-slate-200">
                    <MessageSquare size={24} />
                  </div>
-                 <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">{error ? "Could not load conversations" : "Graph Empty"}</p>
+                 <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">{error ? "Could not load conversations" : "No conversations yet"}</p>
               </div>
             )}
           </div>
@@ -259,11 +259,11 @@ function Messages() {
                        {isOtherTyping ? (
                          <p className="text-[10px] font-black text-[#f97316] uppercase tracking-[0.2em] mt-1.5 flex items-center gap-2">
                            <span className="flex gap-1"><span className="h-1 w-1 bg-[#f97316] rounded-full animate-bounce" /><span className="h-1 w-1 bg-[#f97316] rounded-full animate-bounce [animation-delay:0.2s]" /><span className="h-1 w-1 bg-[#f97316] rounded-full animate-bounce [animation-delay:0.4s]" /></span>
-                           Writing...
+                           Typing...
                          </p>
                        ) : (
                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 mt-1.5">
-                            <span className="h-1.5 w-1.5 bg-green-500 rounded-full" /> Authorized Channel
+                            Direct message
                          </p>
                        )}
                     </div>
@@ -306,7 +306,7 @@ function Messages() {
                       </div>
                       <div className="text-center">
                         <p className="text-[11px] font-black uppercase tracking-[0.3em] text-[#f97316]">Private Conversation</p>
-                        <p className="text-[10px] font-bold text-slate-400 mt-2">Initialize your professional signal.</p>
+                        <p className="text-[10px] font-bold text-slate-400 mt-2">Write the first message below.</p>
                       </div>
                    </div>
                  )}
@@ -320,7 +320,7 @@ function Messages() {
                       value={inputText}
                       onChange={e => handleType(e.target.value)}
                       maxLength={4000}
-                      placeholder="Type a professional signal..." 
+                      placeholder="Write a message..." 
                       className="w-full h-16 md:h-20 bg-slate-50 border-none rounded-[28px] pl-8 pr-24 text-base font-bold placeholder:text-slate-300 focus:bg-white focus:ring-[12px] focus:ring-orange-500/5 transition-all outline-none"
                     />
                     <button 
@@ -328,7 +328,7 @@ function Messages() {
                       disabled={!inputText.trim() || isSending}
                       className="absolute right-3 top-3 md:right-4 md:top-4 h-10 md:h-12 px-8 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] flex items-center gap-3 hover:bg-[#f97316] transition-all active:scale-90 disabled:opacity-20 shadow-xl"
                     >
-                       <Send size={16} /> <span className="hidden sm:inline">Dispatch</span>
+                       <Send size={16} /> <span className="hidden sm:inline">Send</span>
                     </button>
                  </form>
               </footer>
@@ -344,8 +344,8 @@ function Messages() {
                  </div>
                </div>
                <div className="space-y-4">
-                  <h3 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">Signal <span className="text-[#f97316]">Intercept</span></h3>
-                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] max-w-sm mx-auto leading-relaxed">Select a professional node from the signal hub to initialize communication protocol.</p>
+                  <h3 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">Your <span className="text-[#f97316]">Messages</span></h3>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] max-w-sm mx-auto leading-relaxed">Select a conversation from the list to read and reply.</p>
                </div>
             </div>
           )}

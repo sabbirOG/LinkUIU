@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOLS } from "@/lib/departments";
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -46,13 +47,6 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
     setSelectedBatches(prev => prev.includes(batch) ? prev.filter(b => b !== batch) : [...prev, batch]);
   };
 
-  const categories = [
-    { title: "School of Business & Economics", depts: ["BBA", "BBA in AIS", "BS in Economics"] },
-    { title: "School of Science & Engineering", depts: ["CE", "CSE", "BSDS", "EEE"] },
-    { title: "School of Humanities & Social Sciences", depts: ["BSSEDS", "MSJ", "BA in English"] },
-    { title: "Life Sciences", depts: ["B. Pharm.", "BSBGE"] }
-  ];
-
   const toggleDept = (dept: string) => {
     setSelectedDepts(prev => {
       if (prev.includes(dept)) return prev.filter(d => d !== dept);
@@ -66,7 +60,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
       <div className="w-16 h-1 w-full bg-slate-100 overflow-hidden rounded-full mb-4 max-w-[200px]">
         <div className="h-full bg-[#f97316] animate-progress-ind"></div>
       </div>
-      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Scanning Network</p>
+      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Loading directory...</p>
     </div>
   );
 
@@ -79,14 +73,14 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
             <div className="space-y-4 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-100 text-[#f97316] font-black text-[9px] uppercase tracking-widest">
-                <ShieldCheck size={12} strokeWidth={3} /> Verified Identity Portal
+                <ShieldCheck size={12} strokeWidth={3} /> Members
               </div>
               <div className="space-y-4">
                 <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 leading-none">
-                  Alumni <span className="text-slate-300 font-normal">Network</span>
+                  Alumni <span className="text-slate-300 font-normal">Directory</span>
                 </h1>
                 <p className="text-[15px] font-medium text-slate-500 leading-relaxed max-w-xl">
-                  Connect with the global UIU institutional network. Discover talent, mentor peers, and build professional bridges.
+                  Find UIU alumni and students by name, department, batch or company.
                 </p>
               </div>
             </div>
@@ -130,11 +124,11 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                     </div>
 
                     <div className="p-6 space-y-8">
-                       {categories.map((cat) => (
-                         <div key={cat.title} className="space-y-4">
-                            <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-400 border-b border-slate-50 pb-2">{cat.title}</h4>
+                       {SCHOOLS.map((cat) => (
+                         <div key={cat.name} className="space-y-4">
+                            <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-400 border-b border-slate-50 pb-2">{cat.name}</h4>
                             <div className="flex flex-col gap-1">
-                               {cat.depts.map((dept) => (
+                               {cat.departments.map(({ value: dept, name, degree }) => (
                                  <button 
                                    key={dept} 
                                    onClick={() => toggleDept(dept)}
@@ -146,7 +140,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                                     <div className={cn("h-4 w-4 rounded border flex items-center justify-center transition-all", selectedDepts.includes(dept) ? "border-[#f97316] bg-[#f97316]" : "border-slate-300 bg-white")}>
                                        {selectedDepts.includes(dept) && <Check size={10} strokeWidth={4} className="text-white" />}
                                     </div>
-                                    {dept}
+                                    <span className="flex-1">{name}</span> <span className="text-[11px] text-slate-400">{degree}</span>
                                  </button>
                                ))}
                             </div>
@@ -154,7 +148,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                        ))}
                        
                        <div className="space-y-4">
-                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-400 border-b border-slate-50 pb-2">Graduation Wave</h4>
+                          <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-400 border-b border-slate-50 pb-2">Batch</h4>
                           <div className="flex flex-wrap gap-2">
                              {batches.map((batch) => (
                                <button 
@@ -186,20 +180,20 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                    </div>
                    
                    <div className="space-y-8">
-                      {categories.map((cat) => (
-                        <div key={cat.title}>
-                           <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">{cat.title}</h4>
-                           <div className="grid grid-cols-2 gap-2">
-                              {cat.depts.map((dept) => (
+                      {SCHOOLS.map((cat) => (
+                        <div key={cat.name}>
+                           <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">{cat.name}</h4>
+                           <div className="grid gap-2">
+                              {cat.departments.map(({ value: dept, name, degree }) => (
                                 <button 
                                   key={dept}
                                   onClick={() => toggleDept(dept)}
                                   className={cn(
-                                    "px-4 py-3.5 rounded-xl text-xs font-bold transition-all border",
+                                    "px-4 py-3.5 rounded-xl text-left text-xs font-bold transition-all border",
                                     selectedDepts.includes(dept) ? "bg-[#f97316] border-[#f97316] text-white" : "bg-slate-50 border-slate-100 text-slate-500"
                                   )}
                                 >
-                                   {dept}
+                                   {name}, {degree}
                                 </button>
                               ))}
                            </div>
@@ -207,7 +201,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                       ))}
                       
                       <div className="pb-10">
-                         <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">Batch Selection</h4>
+                         <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">Batch</h4>
                          <div className="grid grid-cols-3 gap-2">
                             {batches.map((batch) => (
                               <button 
@@ -229,7 +223,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                      onClick={() => setIsMobileFilterOpen(false)}
                      className="w-full bg-[#f97316] text-white h-14 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-orange-200 sticky bottom-0"
                    >
-                      Update Results
+                      Show Results
                    </button>
                 </div>
              </div>
@@ -238,7 +232,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
            {/* Results Grid */}
            <div className="flex-1 space-y-6">
                <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 px-2">
-                  <p>{Math.max(total ?? 0, people.items.length)} professionals found</p>
+                  <p>{Math.max(total ?? 0, people.items.length)} members found</p>
                   <div className="flex items-center gap-2">
                      <span className="hidden sm:inline">Sort by:</span>
                      <select value={sort} onChange={(e) => setSort(e.target.value as DirectorySort)} aria-label="Sort by" className="bg-transparent border-none text-slate-900 font-black focus:ring-0 cursor-pointer outline-none">
@@ -308,8 +302,8 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
                    <div className="h-24 w-24 bg-slate-50 rounded-[32px] flex items-center justify-center mx-auto border border-slate-100 mb-8">
                      <Search size={40} className="text-slate-200" />
                    </div>
-                   <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">Identity Mismatch</h3>
-                   <p className="text-slate-400 text-sm mt-2 font-medium">{people.error ? "The directory could not be loaded. Please try again." : "No members found matching your institutional filters."}</p>
+                   <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">No Members Found</h3>
+                   <p className="text-slate-400 text-sm mt-2 font-medium">{people.error ? "The directory could not be loaded. Please try again." : "No members match your search and filters."}</p>
                 </div>
               )}
            </div>

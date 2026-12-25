@@ -140,7 +140,7 @@ export default function Navbar() {
                   : "bg-[#f97316] text-white hover:shadow-orange-500/20"
               )}
             >
-              Enter Feed
+              Open Feed
             </Link>
 
             {isAdmin && (
@@ -215,12 +215,12 @@ export default function Navbar() {
             <div className="space-y-8">
               {[
                 { name: "Activity Feed", href: "/dashboard", icon: <Command size={18} /> },
-                { name: "Jobs Hub", href: "/dashboard/jobs", icon: <Briefcase size={18} /> },
+                { name: "Jobs", href: "/dashboard/jobs", icon: <Briefcase size={18} /> },
                 { name: "Connections", href: "/dashboard/connections", icon: <User size={18} /> },
                 { name: "Alumni Directory", href: "/dashboard/directory", icon: <Search size={18} /> },
                 { name: "Messages", href: "/dashboard/messages", icon: <History size={18} /> },
                 { name: "Notifications", href: "/dashboard/notifications", icon: <Bell size={18} /> },
-                { name: "Institutional Events", href: "/dashboard/events", icon: <Calendar size={18} /> },
+                { name: "Events", href: "/dashboard/events", icon: <Calendar size={18} /> },
                 ...(isAdmin ? [{ name: "Control Center", href: "/dashboard/admin", icon: <ShieldCheck size={18} /> }] : []),
               ].map((link) => {
                 const isActive = pathname === link.href;
@@ -261,7 +261,7 @@ export default function Navbar() {
                 <div className="h-10 w-10 rounded-full bg-slate-900 flex items-center justify-center text-white">
                   <User size={16} />
                 </div>
-                <span className="text-sm font-bold text-slate-900">Identity Portal</span>
+                <span className="text-sm font-bold text-slate-900">My Profile</span>
               </div>
               <ArrowRight size={16} className="text-slate-200 group-hover:text-[#f97316] group-hover:translate-x-1 transition-all" />
             </Link>
@@ -274,7 +274,7 @@ export default function Navbar() {
               }}
               className="flex items-center justify-center gap-3 w-full py-4 text-[10px] font-black uppercase tracking-[0.2em] text-red-500 hover:bg-red-50 rounded-xl transition-all border border-transparent hover:border-red-100"
             >
-              <LogOut size={14} strokeWidth={3} /> Sign Out Institutional Session
+              <LogOut size={14} strokeWidth={3} /> Sign Out
             </button>
             )}
           </div>

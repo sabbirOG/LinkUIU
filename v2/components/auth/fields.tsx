@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { AlertCircle, ArrowRight, ChevronDown, Eye, EyeOff, Loader2, type LucideIcon } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, type LucideIcon } from "lucide-react";
 
 const box = "w-full h-14 rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:bg-white focus:border-[#f97316] focus:ring-4 focus:ring-[#f97316]/10";
 const iconClass = "absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none group-focus-within:text-[#f97316] transition-colors";
@@ -43,20 +43,6 @@ export function PasswordField({ label, icon, action, onChange, ...input }: Field
       <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-900 transition-colors">
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
-    </Labelled>
-  );
-}
-
-export function SelectField({ label, icon, value, onChange, options }: {
-  label: string; icon: LucideIcon; value: string; onChange: (value: string) => void; options: { value: string; label: string }[];
-}) {
-  const id = useId();
-  return (
-    <Labelled label={label} id={id} icon={icon}>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`${box} appearance-none pr-10 truncate cursor-pointer`}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-      <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
     </Labelled>
   );
 }

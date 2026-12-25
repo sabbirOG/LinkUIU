@@ -132,8 +132,8 @@ export async function uploadPhoto(userId: string, file: File) {
 export const JOB_TYPES = ["Full-time", "Part-time", "Hybrid", "Remote", "Contract", "Internship"];
 
 export function jobCategory(dept: string) {
-  if (["CSE", "EEE", "CE", "BSDS"].includes(dept)) return "Engineering";
-  if (["BBA", "BBA in AIS", "BS in Economics"].includes(dept)) return "Business";
+  if (["CSE", "EEE", "CE", "BSDS", "MSCSE"].includes(dept)) return "Engineering";
+  if (["BBA", "BBA in AIS", "BS in Economics", "MBA", "EMBA", "MS in Economics"].includes(dept)) return "Business";
   return "General";
 }
 

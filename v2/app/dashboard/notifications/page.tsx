@@ -59,30 +59,30 @@ export default function NotificationsPage() {
 
   const getTypeText = (type: string) => {
     switch (type) {
-      case 'job': return 'Career Alert';
-      case 'system': return 'System Notice';
+      case 'job': return 'Job Application';
+      case 'system': return 'Notice';
       case 'like': return 'New Like';
-      case 'comment': return 'Post Activity';
-      case 'connection': return 'Network Update';
+      case 'comment': return 'New Comment';
+      case 'connection': return 'Connection';
       case 'message': return 'Direct Message';
-      default: return 'Institutional Update';
+      default: return 'Update';
     }
   };
 
   const getActionText = (type: string) => {
     switch (type) {
-      case 'job': return 'View Activity';
+      case 'job': return 'View Applications';
       case 'like': case 'comment': return 'View Post';
-      case 'connection': return 'View Network';
+      case 'connection': return 'View Connections';
       case 'message': return 'Open Inbox';
-      default: return 'Review Update';
+      default: return 'View';
     }
   };
 
   if (list.isLoading && !list.items.length) return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center">
        <Loader2 className="animate-spin text-[#f97316] mb-4" size={32} />
-       <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading Alerts</p>
+       <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading notifications...</p>
     </div>
   );
 
@@ -95,10 +95,10 @@ export default function NotificationsPage() {
            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-6">
              <div>
                <p className="text-[10px] font-bold text-[#f97316] uppercase tracking-widest flex items-center gap-1.5 mb-1">
-                 <Bell size={12} strokeWidth={2.5} /> Identity Updates
+                 <Bell size={12} strokeWidth={2.5} /> Your Account
                </p>
                <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900 leading-none">
-                 Notification <span className="text-slate-300 font-light">Center</span>
+                 Notifications
                </h1>
              </div>
              

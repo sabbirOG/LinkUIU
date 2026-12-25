@@ -1,5 +1,6 @@
 "use client";
 
+import { DEPARTMENTS } from "@/lib/departments";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -123,7 +124,7 @@ function EditModal({ field, value, onSave, onClose }: {
 
         <div className="flex gap-4 mt-10">
           <button onClick={onClose} className="flex-1 py-4 bg-slate-100 rounded-xl text-[11px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-200 transition-all">Cancel</button>
-          <button onClick={save} disabled={isSaving} className="flex-1 py-4 bg-[#0f172a] text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-[#f97316] transition-all active:scale-[0.98] shadow-lg shadow-slate-200">Save Snapshot</button>
+          <button onClick={save} disabled={isSaving} className="flex-1 py-4 bg-[#0f172a] text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-[#f97316] transition-all active:scale-[0.98] shadow-lg shadow-slate-200">Save Changes</button>
         </div>
       </div>
     </div>
@@ -197,7 +198,7 @@ export default function ProfilePage() {
     return updateProfile({ [key]: list } as ProfileUpdate);
   };
 
-  if (isLoading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Identity...</div>;
+  if (isLoading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Loading profile...</div>;
   if (error) return <StatusPanel title="Profile Unavailable" message="This profile could not be loaded. Please try again." onRetry={() => mutate()} />;
   if (!profile) return <StatusPanel title="Profile Not Found" message="This member does not exist or is no longer on LinkedUIU." href="/dashboard/directory" action="Open Directory" />;
 
@@ -284,14 +285,14 @@ export default function ProfilePage() {
                   <div className="space-y-2">
                     <div className="flex flex-col sm:flex-row items-center gap-3">
                       <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 leading-none">{profile.name}</h1>
-                      <div className="px-3 py-1 bg-orange-50 border border-orange-100/50 text-[#f97316] font-black text-[9px] uppercase tracking-widest rounded-lg">Institutional Identity</div>
+                      <div className="px-3 py-1 bg-orange-50 border border-orange-100/50 text-[#f97316] font-black text-[9px] uppercase tracking-widest rounded-lg">{profile.userType === "alumni" ? "Alumni" : "Student"}</div>
                     </div>
                     <div className="flex items-center justify-center lg:justify-start gap-2 text-lg sm:text-xl text-slate-500 font-bold tracking-tight">
                       {isSelf ? (
                         <>
-                          <button onClick={() => setEditModal({ field: "job", value: profile.job })} className={profile.job ? "hover:text-[#f97316] transition-colors" : "text-slate-300 hover:text-[#f97316] italic text-sm"}>{profile.job || "Define Role"}</button>
+                          <button onClick={() => setEditModal({ field: "job", value: profile.job })} className={profile.job ? "hover:text-[#f97316] transition-colors" : "text-slate-300 hover:text-[#f97316] italic text-sm"}>{profile.job || "Add your role"}</button>
                           <span className="text-slate-200">/</span>
-                          <button onClick={() => setEditModal({ field: "company", value: profile.company })} className={profile.company ? "text-slate-900 hover:text-[#f97316] transition-colors" : "text-slate-300 hover:text-[#f97316] italic text-sm"}>{profile.company || "Define Company"}</button>
+                          <button onClick={() => setEditModal({ field: "company", value: profile.company })} className={profile.company ? "text-slate-900 hover:text-[#f97316] transition-colors" : "text-slate-300 hover:text-[#f97316] italic text-sm"}>{profile.company || "Add your company"}</button>
                         </>
                       ) : (
                         <>
@@ -302,7 +303,7 @@ export default function ProfilePage() {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 pt-1 text-[11px] font-black text-slate-400 uppercase tracking-widest">
-                      <span className="flex items-center gap-2"><MapPin size={14} className="text-[#f97316]" /> {isSelf ? <button onClick={() => setEditModal({ field: "location", value: profile.location })} className="uppercase hover:text-[#f97316] transition-colors">{profile.location || "Define Location"}</button> : profile.location || "Not set"}</span>
+                      <span className="flex items-center gap-2"><MapPin size={14} className="text-[#f97316]" /> {isSelf ? <button onClick={() => setEditModal({ field: "location", value: profile.location })} className="uppercase hover:text-[#f97316] transition-colors">{profile.location || "Add your location"}</button> : profile.location || "Not set"}</span>
                       <span className="flex items-center gap-2"><GraduationCap size={14} className="text-[#f97316]" /> {["UIU", profile.dept, profile.batch].filter(Boolean).join(" · ")}</span>
                     </div>
                   </div>
@@ -312,7 +313,7 @@ export default function ProfilePage() {
                     {isSelf ? (
                       <>
                         <button onClick={() => setEditModal({ field: "bio", value: profile.bio })} className="flex-1 sm:flex-none px-8 py-3.5 bg-slate-900 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl hover:bg-[#f97316] transition-all active:scale-95 shadow-xl shadow-slate-200">
-                           Edit Portal
+                           Edit Bio
                         </button>
                       </>
                     ) : (
@@ -346,7 +347,7 @@ export default function ProfilePage() {
                             onClick={() => { setIsMoreOpen(false); attempt(async () => { await navigator.clipboard.writeText(`${window.location.origin}/dashboard/profile/${profile.id}`); notify("Link copied!"); }); }} 
                             className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors"
                           >
-                            <Link2 size={16} className="text-[#f97316]" /> Copy Hub Link
+                            <Link2 size={16} className="text-[#f97316]" /> Copy Profile Link
                           </button>
                           {isSelf && (
                             <>
@@ -419,15 +420,15 @@ export default function ProfilePage() {
                 <div className="space-y-16 animate-in fade-in duration-500">
                   <div className="space-y-8">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f97316]">Professional Profile</h2>
+                      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f97316]">About</h2>
                       {isSelf && <button onClick={() => setEditModal({ field: "bio", value: profile.bio })} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#f97316] transition-all"><Pencil size={16} /></button>}
                     </div>
-                    <p className="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed tracking-tight italic opacity-80">{profile.bio || "No professional bio provided yet."}</p>
+                    <p className="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed tracking-tight italic opacity-80">{profile.bio || "No bio has been added yet."}</p>
                   </div>
                   
                   <div className="pt-16 border-t border-slate-50 space-y-8">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-900">Expertise Matrix</h3>
+                      <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-900">Skills</h3>
                       {isSelf && (
                         <button 
                           onClick={() => setEditModal({ field: "skills", value: skillsList.join(", ") })}
@@ -473,7 +474,7 @@ export default function ProfilePage() {
                         onClick={() => setEditModal({ field: "experience", value: NEW_EXPERIENCE })}
                         className="w-full h-20 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all shadow-sm"
                       >
-                        <Plus size={24} /> Register Experience
+                        <Plus size={24} /> Add Experience
                       </button>
                     )}
                 </div>
@@ -506,7 +507,7 @@ export default function ProfilePage() {
                         onClick={() => setEditModal({ field: "education", value: NEW_EDUCATION })}
                         className="w-full h-20 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all shadow-sm"
                       >
-                        <Plus size={24} /> Register Education
+                        <Plus size={24} /> Add Education
                       </button>
                     )}
                 </div>
@@ -530,7 +531,7 @@ export default function ProfilePage() {
                         onClick={() => setEditModal({ field: "achievements", value: profile.achievements.join(", ") })}
                         className="w-full h-20 border-2 border-dashed border-slate-100 rounded-2xl flex items-center justify-center gap-3 text-sm font-black uppercase tracking-widest text-slate-300 hover:text-[#f97316] hover:border-[#f97316]/30 transition-all shadow-sm"
                       >
-                        <Plus size={24} /> Submit Achievement
+                        <Plus size={24} /> Add Achievement
                       </button>
                     )}
                 </div>
@@ -547,57 +548,56 @@ export default function ProfilePage() {
                <div className="relative z-10 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <ShieldCheck size={16} className="text-[#f97316]" strokeWidth={3} />
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#f97316]">Institutional Node</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#f97316]">Department</span>
                   </div>
                </div>
                <div className="relative z-10 space-y-1">
-                  <h3 className="text-3xl font-black tracking-tighter leading-none">{profile.dept || "Academic Dept"}</h3>
-                  <p className="text-[#f97316] text-xs font-black uppercase tracking-[0.2em]">{profile.batch ? `Wave ${profile.batch}` : ""}</p>
+                  <h3 className="text-2xl font-black tracking-tight leading-tight">{DEPARTMENTS.find((d) => d.value === profile.dept)?.name ?? (profile.dept || "Not set")}</h3>
+                  <p className="text-[#f97316] text-xs font-black uppercase tracking-[0.2em]">{profile.batch ? `Batch ${profile.batch}` : ""}</p>
                   <p className="text-white/40 text-[9px] font-black uppercase tracking-[0.3em] pt-4 border-t border-white/10 mt-6">United International University</p>
                </div>
                <div className="relative z-10 flex items-center justify-between pt-2">
                   <div className="flex items-center gap-2 text-[10px] font-black text-white/60 uppercase tracking-widest">
-                    <Users size={14} className="text-[#f97316]" /> {profile.connectionsCount} Professional Nodes
+                    <Users size={14} className="text-[#f97316]" /> {profile.connectionsCount} {profile.connectionsCount === 1 ? "connection" : "connections"}
                   </div>
                </div>
             </div>
 
             {!isSelf && (
                <div className="bg-white border border-slate-200/60 rounded-[32px] p-8 space-y-6 shadow-sm">
-                 <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Interaction Portal</h3>
+                 <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Get in Touch</h3>
                  <div className="space-y-3">
                    <Link 
                      href={`/dashboard/messages?user=${profile.id}`}
                      className="w-full h-14 bg-[#f97316] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[11px] hover:bg-slate-900 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-xl shadow-orange-100"
                    >
-                     <Send size={16} /> Request Intel
+                     <Send size={16} /> Send Message
                    </Link>
                    <button 
                      onClick={handleConnect}
                      className="w-full h-14 bg-slate-50 text-slate-900 border border-slate-100 rounded-2xl font-black uppercase tracking-[0.2em] text-[11px] hover:bg-white hover:border-[#f97316]/30 transition-all active:scale-95 flex items-center justify-center"
                    >
-                     {{ none: "Connect Node", requested: "Request Sent", incoming: "Accept Request", connected: "Linked in Graph" }[connection]}
+                     {{ none: "Connect", requested: "Request Sent", incoming: "Accept Request", connected: "Connected" }[connection]}
                    </button>
                  </div>
-                 <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest text-center">Verified Peer Communication</p>
                </div>
             )}
 
             <div className="bg-white border border-slate-200/60 rounded-[32px] p-8 space-y-6 shadow-sm">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Communication</h3>
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Contact Details</h3>
               <div className="space-y-6">
                  <div className="flex items-start gap-4">
                     <div className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 shrink-0"><Mail size={18} /></div>
                     <div className="space-y-0.5 overflow-hidden">
-                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Digital Mail</p>
-                       <p className="text-sm font-bold text-slate-900 truncate">{contact?.email || "Private Connection"}</p>
+                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Email</p>
+                       <p className="text-sm font-bold text-slate-900 truncate">{contact?.email || (isSelf ? "Not set" : "Private")}</p>
                     </div>
                  </div>
                  <div className="flex items-start gap-4">
                     <div className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 shrink-0"><Phone size={18} /></div>
                     <div className="space-y-0.5">
-                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Mobile Line</p>
-                       <p className="text-sm font-bold text-slate-900">{contact?.phone || "Private Connection"}</p>
+                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Phone</p>
+                       <p className="text-sm font-bold text-slate-900">{contact?.phone || (isSelf ? "Not set" : "Private")}</p>
                     </div>
                  </div>
               </div>

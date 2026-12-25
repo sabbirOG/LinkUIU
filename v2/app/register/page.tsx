@@ -2,12 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { BookOpen, Briefcase, Calendar, GraduationCap, IdCard, Lock, Mail, MailCheck, User } from "lucide-react";
+import { Briefcase, Calendar, GraduationCap, IdCard, Lock, Mail, MailCheck, User } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
-import { Field, FormError, PasswordField, SelectField, SubmitButton } from "@/components/auth/fields";
+import { Field, FormError, PasswordField, SubmitButton } from "@/components/auth/fields";
 import Captcha, { captchaEnabled } from "@/components/Captcha";
 import { authService, MIN_PASSWORD, UIU_EMAIL_EXAMPLE } from "@/lib/auth";
-import { DEPARTMENTS } from "@/lib/departments";
+import DepartmentSelect from "@/components/DepartmentSelect";
 import type { UserType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ export default function RegisterPage() {
   const [userType, setUserType] = useState<UserType>("alumni");
   const [fullName, setFullName] = useState("");
   const [studentId, setStudentId] = useState("");
-  const [dept, setDept] = useState(DEPARTMENTS[0].value);
+  const [dept, setDept] = useState("");
   const [batch, setBatch] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,6 +32,7 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!dept) return setError("Please choose your department.");
     if (captchaEnabled && !captchaToken) return setError("Please wait for the security check, then try again.");
     setIsLoading(true);
     setError(null);
@@ -80,9 +81,9 @@ export default function RegisterPage() {
           ))}
         </fieldset>
         <div className="grid sm:grid-cols-2 gap-5">
-          <Field label="Full name" icon={User} autoComplete="name" maxLength={100} placeholder="Alice Ahmed" value={fullName} onChange={setFullName} />
+          <div className="sm:col-span-2"><Field label="Full name" icon={User} autoComplete="name" maxLength={100} placeholder="Alice Ahmed" value={fullName} onChange={setFullName} /></div>
+          <div className="sm:col-span-2"><DepartmentSelect value={dept} onChange={setDept} /></div>
           <Field label="Student ID" icon={IdCard} inputMode="numeric" maxLength={20} pattern="[0-9 ]{6,20}" title="Your student ID, numbers only" placeholder="011 211 000" value={studentId} onChange={setStudentId} />
-          <SelectField label="Department" icon={BookOpen} value={dept} onChange={setDept} options={DEPARTMENTS} />
           <Field label="Batch" icon={Calendar} inputMode="numeric" pattern="[0-9]{3}" title="Three digits, for example 221" placeholder="For example 221" value={batch} onChange={setBatch} />
         </div>
         <Field label="UIU email address" icon={Mail} type="email" autoComplete="email" placeholder={UIU_EMAIL_EXAMPLE} value={email} onChange={setEmail} />

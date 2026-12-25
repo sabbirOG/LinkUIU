@@ -15,7 +15,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center">
         <Loader2 className="animate-spin text-[#f97316] mb-4" size={32} />
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Synchronizing Network...</p>
+        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Loading...</p>
       </div>
     );
   }

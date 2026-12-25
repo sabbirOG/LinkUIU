@@ -31,7 +31,11 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
     { "name": "Ashikur Rahman", "profession": "Senior Physical Design Engineer", "company": "Intel Corporation", "image": "alumni-ashikur.jpg", "batch": "121", "id": "ashikur-rahman" },
     { "name": "Achia Nila", "profession": "Founder", "company": "Women in Digital", "image": "alumni-nila.jpg", "batch": "112", "id": "achia-nila" },
     { "name": "Esfaquel Hoque", "profession": "AGM & Marketing Lead", "company": "RFL Group", "image": "alumni-esfaquel.jpg", "batch": "102", "id": "esfaquel-hoque" },
-    { "name": "Foysal Ahamed", "profession": "Principal Software Engineer", "company": "TigerIT Bangladesh Limited", "image": "alumni-foysal.jpg", "batch": "091", "id": "foysal-ahamed" }
+    { "name": "Foysal Ahamed", "profession": "Principal Software Engineer", "company": "TigerIT Bangladesh Limited", "image": "alumni-foysal.jpg", "batch": "091", "id": "foysal-ahamed" },
+    { "name": "Mohammed Jawwadul Islam", "profession": "Associate Manager, IT Project Manager & Solution Architect", "company": "Robi Axiata PLC", "image": "alumni-jawwadul.jpg", "id": "jawwadul-islam" },
+    { "name": "Ayman Chowdhury", "profession": "Director of Board Development", "company": "Board Intelligence", "image": "alumni-ayman.jpg", "id": "ayman-chowdhury" },
+    { "name": "Sadia Ahmmed", "profession": "Gold Medalist, 2023", "company": "International Blockchain Olympiad", "image": "alumni-sadia.jpg", "id": "sadia-ahmmed" },
+    { "name": "Sahid Hossain Mustakim", "profession": "Gold Medalist, 2023", "company": "International Blockchain Olympiad", "image": "alumni-ratul.jpg", "id": "sahid-hossain-mustakim" }
   ];
   
   const extendedAlumni = [...featuredAlumni, ...featuredAlumni, ...featuredAlumni];
@@ -117,13 +121,13 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
             {extendedAlumni.map((alumnus, i) => (
               <div key={i} className="shrink-0 snap-start [--n:1] sm:[--n:2] md:[--n:3] lg:[--n:4] xl:[--n:5] 2xl:[--n:6] w-[calc((100%-(var(--n)-1)*1.25rem)/var(--n))]">
                 <Link href={`/dashboard/directory?q=${encodeURIComponent(alumnus.name)}`} className="h-full bg-slate-50 border border-slate-100 rounded-[28px] p-6 flex flex-col items-center text-center gap-5 hover:bg-white hover:border-[#f97316]/20 hover:shadow-lg transition-all duration-300 group">
-                  <div className="h-20 w-20 rounded-3xl bg-white relative border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:border-[#f97316]/30 group-hover:shadow-xl transition-all overflow-hidden shadow-sm">
+                  <div className="h-20 w-20 rounded-3xl bg-white relative border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:rounded-[50%] group-hover:border-[#f97316] group-focus-visible:rounded-[50%] group-focus-visible:border-[#f97316] transition-all duration-300 overflow-hidden shadow-sm">
                     {alumnus.image ? (
                       <img 
                         src={`/assets/images/featured/thumb/${alumnus.image.replace(".jpg", ".webp")}`} 
                         alt={alumnus.name}
                         loading="lazy"
-                        className="absolute inset-0 h-full w-full object-cover bg-white"
+                        className="absolute inset-0 h-full w-full object-cover bg-white group-hover:bg-[#f97316] group-focus-visible:bg-[#f97316] transition-colors duration-300"
                         onError={(e) => e.currentTarget.style.display = 'none'}
                       />
                     ) : null}
@@ -161,8 +165,8 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
       <Questions />
 
       {/* FOOTER CALL TO ACTION */}
-      {/* The top fades in from the white section above; the bottom keeps a clean edge against the footer. */}
-      <section className="bg-[linear-gradient(to_bottom,#fff,#d9dadd_2.3rem,#8c909a_5rem,#444a59_7.8rem,#1d2537_10.4rem,#0f172a_13rem)] text-white relative overflow-hidden pt-44 pb-20 lg:pt-52 lg:pb-32">
+      {/* Clean edges at the top and bottom, no fade. */}
+      <section className="bg-[#0f172a] text-white relative overflow-hidden py-20 lg:py-32">
         <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:28px_28px] opacity-10" />
         <div className="page-width relative z-10">
           <div className="lg:w-1/2">

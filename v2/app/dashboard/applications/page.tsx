@@ -58,7 +58,7 @@ function Applications() {
     }
   };
 
-  if (!data && !error) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Synchronizing Tracks...</div>;
+  if (!data && !error) return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-black uppercase tracking-[0.4em] text-slate-300">Loading applications...</div>;
 
   return (
     <div className="min-h-screen bg-[#fafafa] font-sans ">
@@ -70,7 +70,7 @@ function Applications() {
              <div className="space-y-1">
                <div className="flex items-center gap-2 text-[#f97316] font-black uppercase tracking-[0.3em] text-[8px]">
                  <FileSearch size={10} className="stroke-[3px]" />
-                 Institutional Career Tracking
+                 Careers
                </div>
                <h1 className="text-3xl font-black tracking-tighter text-[#0f172a]">My <span className="text-slate-200">Applications</span></h1>
              </div>
@@ -88,7 +88,7 @@ function Applications() {
                    ))}
                 </div>
                 <div className="bg-slate-50 border border-slate-100 px-6 py-3 rounded-xl">
-                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Global Status: <span className="text-[#0f172a]">{enrichedApplications.length} Tracks</span></p>
+                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Total: <span className="text-[#0f172a]">{enrichedApplications.length}</span></p>
                 </div>
              </div>
            </div>
@@ -112,7 +112,7 @@ function Applications() {
                           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[10px] font-black uppercase tracking-widest text-slate-300">
                              <span className="text-[#f97316]">{app.company}</span>
                              <span className="flex items-center gap-1.5"><MapPin size={12} className="text-slate-100" /> {app.location}</span>
-                             <span className="flex items-center gap-1.5"><Clock size={12} className="text-slate-100" /> APPLIED {new Date(app.appliedAt).toLocaleDateString().toUpperCase()}</span>
+                             <span className="flex items-center gap-1.5"><Clock size={12} className="text-slate-100" /> Applied {new Date(app.appliedAt).toLocaleDateString().toUpperCase()}</span>
                           </div>
                        </div>
                     </div>
@@ -128,8 +128,8 @@ function Applications() {
               ) : (
                 <div className="py-32 text-center space-y-4 bg-white border border-dashed border-slate-200 rounded-[3rem]">
                    <FileSearch size={48} className="mx-auto text-slate-100" />
-                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">{error ? "Could not load your applications" : "No active career tracks found"}</p>
-                   <Link href="/dashboard/jobs" className="inline-block text-[#f97316] text-[10px] font-black uppercase tracking-widest hover:underline">Browse Opportunities</Link>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">{error ? "Could not load your applications" : "You have not applied for any jobs yet"}</p>
+                   <Link href="/dashboard/jobs" className="inline-block text-[#f97316] text-[10px] font-black uppercase tracking-widest hover:underline">Browse Jobs</Link>
                 </div>
               )}
            </div>
@@ -139,7 +139,7 @@ function Applications() {
                  <div className="bg-white border border-slate-100 rounded-[2.5rem] overflow-hidden shadow-sm">
                     <div className="bg-slate-50/50 border-b border-slate-100 px-8 py-6 flex items-center gap-2">
                        <LayoutGrid size={14} className="text-[#f97316]" />
-                       <h3 className="font-black uppercase tracking-[0.2em] text-[10px] text-[#0f172a]">Command Stats</h3>
+                       <h3 className="font-black uppercase tracking-[0.2em] text-[10px] text-[#0f172a]">Summary</h3>
                     </div>
                     
                     <div className="p-8 space-y-6">
