@@ -30,7 +30,7 @@ export default function ReportButton({ type, id, className, children }: { type: 
         {children ?? <Flag size={16} />}
       </button>
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-[130] flex items-center justify-center p-6 bg-slate-900/50 backdrop-blur-sm" onClick={() => setIsOpen(false)}>
+        <div data-overlay className="fixed inset-0 z-[130] flex items-center justify-center p-6 bg-slate-900/50 backdrop-blur-sm" onClick={() => setIsOpen(false)}>
           <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md bg-white rounded-2xl p-8 shadow-2xl border border-slate-200 space-y-5 normal-case tracking-normal text-left">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-900 tracking-tight">Report this {type}</h2>

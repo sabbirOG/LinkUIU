@@ -220,7 +220,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
 
            {/* Mobile Filter Drawer */}
            {isMobileFilterOpen && (
-             <div className="fixed inset-0 z-[200] lg:hidden">
+             <div data-overlay="small" className="fixed inset-0 z-[200] lg:hidden">
                 <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in" onClick={() => setIsMobileFilterOpen(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-8 animate-in slide-in-from-bottom duration-300 max-h-[80vh] overflow-y-auto">
                    <div className="flex justify-between items-center mb-8">
@@ -316,7 +316,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
 
       {/* POST MODAL */}
       {isPostModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-[2px] animate-in fade-in duration-300">
+        <div data-overlay className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-[2px] animate-in fade-in duration-300">
            <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
               <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center">
                  <h2 className="text-lg font-bold text-slate-900 uppercase tracking-wide">Post a Job</h2>
@@ -360,7 +360,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
 
       {/* DETAILS & APPLICATION MODAL */}
       {selectedJob && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-300">
+        <div data-overlay className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-300">
            <div className="w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="px-10 py-8 bg-slate-50/50 border-b border-slate-100 flex justify-between items-start shrink-0">
                  <div>

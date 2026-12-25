@@ -49,7 +49,7 @@ function EditModal({ field, value, onSave, onClose }: {
 
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
+    <div data-overlay className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
       <div className="bg-white rounded-2xl p-8 w-full max-w-xl shadow-2xl border border-slate-200" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-8">
           <div>

@@ -171,7 +171,7 @@ function Directory({ initialQuery, initialDept }: { initialQuery: string; initia
 
            {/* Mobile Filter Drawer */}
            {isMobileFilterOpen && (
-             <div className="fixed inset-0 z-[200] lg:hidden">
+             <div data-overlay="small" className="fixed inset-0 z-[200] lg:hidden">
                 <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setIsMobileFilterOpen(false)} />
                 <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-8 animate-in slide-in-from-bottom duration-300 max-h-[85vh] overflow-y-auto">
                    <div className="flex justify-between items-center mb-8">

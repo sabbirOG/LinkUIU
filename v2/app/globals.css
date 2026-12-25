@@ -76,3 +76,18 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* The page behind an open menu, search or pop-up must not scroll. Mark every full-screen overlay
+   with data-overlay, or data-overlay="small" when it only exists below the lg width. */
+html:has([data-overlay=""], [data-overlay="true"], dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+@media (width < 64rem) {
+  html:has([data-overlay="small"]) {
+    overflow: hidden;
+  }
+}
+[data-overlay], dialog {
+  overscroll-behavior: contain;
+}

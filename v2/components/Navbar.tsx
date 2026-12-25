@@ -65,21 +65,21 @@ export default function Navbar() {
           
           {/* Left Side: Logo Duo */}
           <div className="flex items-center gap-6 lg:gap-2 xl:gap-6 shrink-0">
-            <Link href="/" className="flex items-center gap-4 lg:gap-2 xl:gap-4 shrink-0 hover:opacity-90 transition-opacity">
+            <Link href="/" className="flex items-center gap-3 lg:gap-2 xl:gap-4 shrink-0 hover:opacity-90 transition-opacity">
               <img 
-                src="/assets/images/uiu_logo.webp" 
+                src="/assets/images/uiu_logo_tight.webp" 
                 alt="UIU" 
                 className={cn(
-                  "h-8 w-auto max-w-none transition-all duration-300",
+                  "h-8 sm:h-10 lg:h-7 xl:h-10 w-auto max-w-none transition-all duration-300",
                   !isScrolled && "brightness-0 invert"
                 )} 
               />
               <div className={cn("w-px h-6 transition-colors duration-300", isScrolled ? "bg-slate-200" : "bg-white/20")}></div>
               <img 
-                src="/assets/images/linkuiu_logo.webp" 
+                src="/assets/images/linkuiu_logo_tight.webp" 
                 alt="LinkedUIU" 
                 className={cn(
-                  "h-5 w-auto max-w-none transition-all duration-300",
+                  "h-8 sm:h-10 lg:h-7 xl:h-10 w-auto max-w-none transition-all duration-300",
                   !isScrolled && "brightness-0 invert"
                 )} 
               />
@@ -194,16 +194,17 @@ export default function Navbar() {
 
       {/* Mobile Menu Overlay - Moved outside header for proper isolation */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-[9999] bg-white flex flex-col h-[100dvh] w-full overflow-y-auto animate-in fade-in duration-300">
+        <div data-overlay="small" className="lg:hidden fixed inset-0 z-[9999] bg-white shadow-[0_100px_0_100px_#fff] flex flex-col overflow-y-auto animate-in fade-in duration-300">
           {/* Header inside Menu */}
-          <div className="flex items-center justify-between p-5 border-b border-slate-50 shrink-0">
+          <div className="flex items-center justify-between p-5 border-b border-slate-100 shrink-0 sticky top-0 z-10 bg-white">
              <div className="flex items-center gap-3">
-               <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-6" />
-               <div className="w-px h-4 bg-slate-200"></div>
-               <img src="/assets/images/linkuiu_logo.webp" alt="LinkedUIU" className="h-4" />
+               <img src="/assets/images/uiu_logo_tight.webp" alt="UIU" className="h-9 w-auto" />
+               <div className="w-px h-7 bg-slate-200"></div>
+               <img src="/assets/images/linkuiu_logo_tight.webp" alt="LinkedUIU" className="h-9 w-auto" />
              </div>
              <button 
-               onClick={() => setMobileMenuOpen(false)} 
+               onClick={() => setMobileMenuOpen(false)}
+               aria-label="Close menu" 
                className="h-10 w-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-lg active:scale-90 transition-all"
              >
                 <X size={20} strokeWidth={3} />
@@ -211,8 +212,8 @@ export default function Navbar() {
           </div>
           
           {/* Links Section */}
-          <div className="flex-1 px-8 py-16 bg-white">
-            <div className="space-y-8">
+          <div className="flex-1 px-8 py-6 bg-white">
+            <div className="space-y-1">
               {[
                 { name: "Activity Feed", href: "/dashboard", icon: <Command size={18} /> },
                 { name: "Jobs", href: "/dashboard/jobs", icon: <Briefcase size={18} /> },
@@ -230,8 +231,8 @@ export default function Navbar() {
                     href={link.href} 
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      "flex items-center gap-6 transition-all duration-300",
-                      isActive ? "text-[#f97316]" : "text-slate-400 hover:text-slate-900"
+                      "flex items-center gap-6 py-3 transition-all duration-300",
+                      isActive ? "text-[#f97316]" : "text-slate-600 hover:text-slate-900"
                     )}
                   >
                     <div className="shrink-0">{link.icon}</div>
@@ -251,7 +252,7 @@ export default function Navbar() {
           </div>
           
           {/* Footer Section */}
-          <div className="p-8 border-t border-slate-50 bg-white space-y-4">
+          <div className="px-8 py-5 border-t border-slate-100 bg-white space-y-3">
             <Link 
               href="/dashboard/profile/self"
               onClick={() => setMobileMenuOpen(false)}

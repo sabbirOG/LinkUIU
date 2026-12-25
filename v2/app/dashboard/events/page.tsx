@@ -198,7 +198,7 @@ function Events({ initialQuery }: { initialQuery: string }) {
 
       {/* ── EVENT DETAILS MODAL ─────────────────────────────────── */}
       {selectedEvent && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+        <div data-overlay className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-white rounded-[40px] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl relative block no-scrollbar">
              <div className="sticky top-0 bg-white/80 backdrop-blur-xl border-b border-slate-50 p-6 flex justify-between items-center z-10">
                 <p className="text-[10px] font-black text-[#f97316] uppercase tracking-[0.2em] px-2">Event Details</p>
