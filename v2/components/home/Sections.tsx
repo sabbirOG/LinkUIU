@@ -107,9 +107,9 @@ export function UpcomingEvents({ facts }: { facts: HomeFacts }) {
 }
 
 const STORIES = [
-  { id: 1, name: "Md Faisal Kabir", role: "Assistant Professor, Penn State", title: "A journey from UIU to the world stage", image: "alumni-kabir" },
-  { id: 2, name: "Achia Nila", role: "Founder, Women in Digital", title: "Empowering the next generation of women in tech", image: "alumni-nila" },
-  { id: 3, name: "Zakir Hossen", role: "Software Engineer, Amazon", title: "Getting through the big tech interview", image: "alumni-zakir" },
+  { id: 1, name: "Md Faisal Kabir", role: "Assistant Professor, Penn State", image: "alumni-kabir", quote: "The foundation built at UIU wasn't just technical. It was about the resilience to compete on the world stage." },
+  { id: 2, name: "Achia Nila", role: "Founder, Women in Digital", image: "alumni-nila", quote: "Your network is your net worth in the global economy. UIU gave me the starting capital." },
+  { id: 3, name: "Zakir Hossen", role: "Software Engineer, Amazon", image: "alumni-zakir", quote: "Consistency is more powerful than brilliance. The culture of hard work at UIU stayed with me." },
 ];
 
 export function Stories() {
@@ -126,14 +126,18 @@ export function Stories() {
         <ul className="grid md:grid-cols-3 gap-6">
           {STORIES.map((s) => (
             <li key={s.id}>
-              <Link href={`/interviews/${s.id}`} className="group block h-full bg-white rounded-3xl overflow-hidden border border-slate-200 hover:shadow-lg transition-all">
-                <span className="block h-64 2xl:h-80 bg-slate-200 overflow-hidden">
-                  <img src={`/assets/images/featured/${s.image}.webp`} alt={s.name} loading="lazy" className="h-full w-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500" />
+              <Link href={`/interviews/${s.id}`} className="group h-full flex flex-col bg-white rounded-3xl border border-slate-200 p-8 2xl:p-10 hover:border-[#f97316]/40 hover:shadow-lg transition-all">
+                <span className="flex items-center gap-5">
+                  <span className="h-24 w-24 shrink-0 rounded-full bg-orange-100 ring-4 ring-orange-50 overflow-hidden">
+                    <img src={`/assets/images/featured/thumb/${s.image}.webp`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </span>
+                  <span>
+                    <span className="block text-lg font-bold tracking-tight text-slate-900">{s.name}</span>
+                    <span className="block text-[15px] font-medium text-slate-500 mt-0.5">{s.role}</span>
+                  </span>
                 </span>
-                <span className="block p-7">
-                  <span className="block text-xl font-bold tracking-tight text-slate-900 leading-snug group-hover:text-[#f97316] transition-colors">{s.title}</span>
-                  <span className="block text-[15px] font-medium text-slate-500 mt-4"><b className="text-slate-900">{s.name}</b><br />{s.role}</span>
-                </span>
+                <span className="flex-1 block text-xl 2xl:text-2xl font-semibold tracking-tight text-slate-800 leading-snug mt-8">&ldquo;{s.quote}&rdquo;</span>
+                <span className="inline-flex items-center gap-2 text-[15px] font-bold text-[#f97316] mt-8">Read the story <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" /></span>
               </Link>
             </li>
           ))}
