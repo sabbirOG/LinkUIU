@@ -188,7 +188,7 @@ export default function DashboardHome() {
                                 </span>
                              </div>
                              <div className="flex items-center gap-2 mt-1 text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
-                                <span className="truncate max-w-[120px] sm:max-w-none">{entry.author?.dept || 'Institutional Partner'}</span>
+                                <span className="truncate max-w-[120px] sm:max-w-none">{entry.author?.dept || 'LinkedUIU'}</span>
                                 <span className="opacity-30">•</span>
                                 <span>{formatRelativeTime(entry.createdAt)}</span>
                              </div>

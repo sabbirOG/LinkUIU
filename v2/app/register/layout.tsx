@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Register | Join the UIU Alumni Community",
-  description: "Create your official LinkedUIU account. Join the United International University alumni association and professional networking directory.",
+  description: "Create your LinkedUIU account and join UIU alumni and students on a network run by students.",
 };
 
 export default function RegisterLayout({

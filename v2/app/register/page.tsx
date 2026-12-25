@@ -6,7 +6,7 @@ import { BookOpen, Briefcase, Calendar, GraduationCap, IdCard, Lock, Mail, MailC
 import AuthShell from "@/components/auth/AuthShell";
 import { Field, FormError, PasswordField, SelectField, SubmitButton } from "@/components/auth/fields";
 import Captcha, { captchaEnabled } from "@/components/Captcha";
-import { authService, MIN_PASSWORD } from "@/lib/auth";
+import { authService, MIN_PASSWORD, UIU_EMAIL_EXAMPLE } from "@/lib/auth";
 import { DEPARTMENTS } from "@/lib/departments";
 import type { UserType } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -85,7 +85,8 @@ export default function RegisterPage() {
           <SelectField label="Department" icon={BookOpen} value={dept} onChange={setDept} options={DEPARTMENTS} />
           <Field label="Batch" icon={Calendar} inputMode="numeric" pattern="[0-9]{3}" title="Three digits, for example 221" placeholder="For example 221" value={batch} onChange={setBatch} />
         </div>
-        <Field label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="name@alumni.uiu.ac.bd" value={email} onChange={setEmail} />
+        <Field label="UIU email address" icon={Mail} type="email" autoComplete="email" placeholder={UIU_EMAIL_EXAMPLE} value={email} onChange={setEmail} />
+        <p className="!mt-2 text-sm font-medium text-slate-500">Only UIU email addresses can join, for alumni and students.</p>
         <PasswordField label="Password" icon={Lock} autoComplete="new-password" minLength={MIN_PASSWORD} placeholder={`At least ${MIN_PASSWORD} characters`} value={password} onChange={setPassword} />
         <Captcha key={captchaRound} onToken={setCaptchaToken} />
         <SubmitButton busy={isLoading}>Create account</SubmitButton>

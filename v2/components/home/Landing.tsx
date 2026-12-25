@@ -76,7 +76,7 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
         
         <div className="page-width relative z-10 text-center">
           <div className="inline-flex items-center mb-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/80 leading-none">The Official United International University (UIU) Alumni Connect</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/80 leading-none">Run by UIU students, for UIU alumni and students</span>
           </div>
           
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-8 animate-in fade-in zoom-in duration-1000">
@@ -84,7 +84,7 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
           </h1>
           
           <p className="max-w-2xl mx-auto text-base sm:text-lg font-medium text-slate-200 leading-relaxed px-4 mb-12">
-            Join the official UIU Alumni Association network. Connecting leaders and global achievers through the definitive alumni directory and professional hub.
+            A student-led network where UIU graduates and students find each other, share jobs and stay in touch.
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-4">
@@ -93,8 +93,6 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
           </div>
         </div>
       </section>
-
-      <Numbers facts={facts} />
 
       {/* FEATURED ALUMNI */}
       <section className="py-24 bg-white relative overflow-hidden">
@@ -154,6 +152,7 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
         </div>
       </section>
 
+      <Numbers facts={facts} />
       <Uses />
       <UpcomingEvents facts={facts} />
       <Stories />
@@ -162,9 +161,10 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
       <Questions />
 
       {/* FOOTER CALL TO ACTION */}
-      <section className="bg-[#0f172a] text-white relative overflow-hidden">
+      {/* The top fades in from the white section above; the bottom keeps a clean edge against the footer. */}
+      <section className="bg-[linear-gradient(to_bottom,#fff,#d9dadd_2.3rem,#8c909a_5rem,#444a59_7.8rem,#1d2537_10.4rem,#0f172a_13rem)] text-white relative overflow-hidden pt-44 pb-20 lg:pt-52 lg:pb-32">
         <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:28px_28px] opacity-10" />
-        <div className="page-width relative z-10 py-20 lg:py-32">
+        <div className="page-width relative z-10">
           <div className="lg:w-1/2">
             <h2 className="text-5xl sm:text-6xl 2xl:text-7xl font-black tracking-tighter leading-[1.02]">
               Stay close to UIU, <span className="text-[#f97316]">wherever you go.</span>

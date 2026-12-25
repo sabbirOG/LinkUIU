@@ -37,6 +37,7 @@ Staff see a shield icon in the menu that opens the **Control Center** (`/dashboa
 | Activity | Who on staff did what, and errors that members ran into (kept 30 days) |
 
 - **Only verified alumni can post jobs**, because applicants hand over their CVs.
+- **Only UIU email addresses can have an account**, for alumni and students. The database refuses everything else, including Google accounts. This only proves anything while "Confirm email" is on, so never turn it off. To allow other addresses, change `is_uiu_email()` in the first migration and the matching rule in `v2/lib/auth.ts`.
 - Members type their own student ID and it is not checked. The Members tab warns when two accounts share one. Confirm who someone is before verifying them.
 - A suspended member loses all access at once, and keeps their data in case they are restored.
 - Members can delete their own account from the menu on their profile.
@@ -63,6 +64,6 @@ In a local test with 20,000 members and 100,000 messages, key queries took 0.3 t
 
 - `/privacy` and `/terms`. They describe how the app really works, but the university must approve the wording.
 - That alumni and student data may be stored on Supabase's servers outside the university.
-- That the site may call itself official and use the university's name and logo.
+- LinkedUIU says everywhere that students run it and that it is not official. It still uses the UIU name and logo, which needs the university's permission.
 - That the featured alumni agreed to their photos and quotes being used. Batch years for Md Faisal Kabir, Achia Nila and Zakir Hossen differ between the home page and the interviews.
-- The alumni stories, and that alumni@uiu.ac.bd is monitored: the site tells people to write there.
+- The alumni stories, and the student team's address in `NEXT_PUBLIC_CONTACT_EMAIL`. Until it is set, the site shows no contact address.

@@ -24,7 +24,7 @@ export default function AdminPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Members");
   const { data: stats, mutate } = useSWR(isAdmin ? "admin-stats" : null, getStats);
 
-  if (!isAdmin) return <StatusPanel title="Staff Only" message="This page is for the alumni office." href="/dashboard" action="Back to Feed" />;
+  if (!isAdmin) return <StatusPanel title="Staff Only" message="This page is for the LinkedUIU team." href="/dashboard" action="Back to Feed" />;
 
   const refresh = () => { mutate(); };
   return (
@@ -32,7 +32,7 @@ export default function AdminPage() {
       <div className="bg-white border-b border-slate-200 pt-8 pb-6">
         <div className="page-width space-y-8">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 text-[#f97316] font-black text-[10px] uppercase tracking-widest"><ShieldCheck size={14} strokeWidth={3} /> Alumni Office</div>
+            <div className="inline-flex items-center gap-2 text-[#f97316] font-black text-[10px] uppercase tracking-widest"><ShieldCheck size={14} strokeWidth={3} /> LinkedUIU team</div>
             <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 leading-none">Control <span className="text-slate-200 font-normal">Center</span></h1>
           </div>
           <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">

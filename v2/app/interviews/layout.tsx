@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Alumni Spotlight | LinkedUIU",
+  title: "Alumni Stories | LinkedUIU",
   description: "Stories and career advice from United International University (UIU) alumni.",
 };
 

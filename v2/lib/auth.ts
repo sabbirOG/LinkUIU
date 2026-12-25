@@ -2,6 +2,15 @@ import { supabase } from "./supabase";
 import type { UserType } from "./types";
 
 export const MIN_PASSWORD = 8;
+export const UIU_EMAIL_RULE = "Please use your UIU email address, ending in uiu.ac.bd."
+export const UIU_EMAIL_EXAMPLE = "name@bscse.uiu.ac.bd";
+
+/** Same rule as is_uiu_email() in the database, which is the one that counts. */
+const isUiuEmail = (email: string) => /^[^@\s]+@([a-z0-9-]+\.)*uiu\.ac\.bd$/i.test(email.trim());
+
+function requireUiuEmail(email: string) {
+  if (!isUiuEmail(email)) throw new Error(UIU_EMAIL_RULE);
+}
 
 function fail(error: { message: string; status?: number } | null) {
   if (!error) return;
@@ -18,6 +27,7 @@ export interface SignUpDetails {
 export const authService = {
   /** Returns true when the member must confirm their email before signing in. */
   async signUp({ email, password, fullName, studentId, userType, dept, batch, captchaToken }: SignUpDetails) {
+    requireUiuEmail(email);
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -32,6 +42,7 @@ export const authService = {
   },
 
   async signIn(email: string, password: string, captchaToken?: string) {
+    requireUiuEmail(email);
     fail((await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } })).error);
   },
 
@@ -43,6 +54,7 @@ export const authService = {
   },
 
   async sendPasswordReset(email: string, captchaToken?: string) {
+    requireUiuEmail(email);
     fail((await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password`, captchaToken })).error);
   },
 

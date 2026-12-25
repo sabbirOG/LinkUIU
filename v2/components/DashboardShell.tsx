@@ -24,7 +24,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   if (!userSession) return <SignInWall />;
 
   if (isSuspended) {
-    return <StatusPanel title="Account Suspended" message="Your account has been suspended by the alumni office. Please contact them if you think this is a mistake." href="/" action="Go Home" />;
+    return <StatusPanel title="Account Not Available" message="This account has been suspended by the LinkedUIU team, or it does not use a UIU email address." href="/" action="Go Home" />;
   }
 
   if (!currentUser) {

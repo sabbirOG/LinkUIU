@@ -10,13 +10,12 @@ const openSans = Open_Sans({ variable: "--font-open-sans", subsets: ["latin"] })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "LinkedUIU | Official UIU Alumni Connect & Professional Network",
-  description: "Connect with the United International University (UIU) alumni community. The official platform for UIU Alumni Association, professional networking, job directory, and institutional collaboration.",
+  title: "LinkedUIU | UIU Alumni and Student Network",
+  description: "A student-led network for United International University (UIU) alumni and students: directory, jobs, events and messages. Not an official UIU website.",
   keywords: [
     "LinkedUIU", 
     "UIU Alumni", 
     "Alumni Connect", 
-    "UIU Alumni Association", 
     "UIU Alumni Community", 
     "United International University Alumni Directory",
     "United International University Alumni Connect",
@@ -24,10 +23,10 @@ export const metadata: Metadata = {
     "Professional Network",
     "UIU Career Hub"
   ],
-  authors: [{ name: "UIU Alumni Protocol" }],
+  authors: [{ name: "LinkedUIU" }],
   openGraph: {
-    title: "LinkedUIU | Elite UIU Alumni & Student Network",
-    description: "The official professional networking ecosystem for United International University (UIU) alumni and students.",
+    title: "LinkedUIU | UIU Alumni & Student Network",
+    description: "A student-led network for United International University (UIU) alumni and students.",
     url: "./",
     siteName: "LinkedUIU",
     images: ["/assets/images/banner.jpg"],
@@ -37,7 +36,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "LinkedUIU | UIU Alumni Network",
-    description: "Elite professional portal for United International University (UIU) alumni and students.",
+    description: "A student-led network for United International University (UIU) alumni and students.",
   },
   alternates: {
     // Relative, so every page names itself instead of the home page.
@@ -75,10 +74,10 @@ export default function RootLayout({
               "@type": "WebSite",
               "name": "LinkedUIU",
               "url": SITE_URL,
-              "description": "The official professional networking platform and alumni directory for United International University (UIU).",
+              "description": "A student-led network and alumni directory for United International University (UIU).",
               "publisher": {
                 "@type": "Organization",
-                "name": "United International University Alumni Association",
+                "name": "LinkedUIU",
                 "logo": `${SITE_URL}/assets/images/linkuiu_logo.png`
               }
             })

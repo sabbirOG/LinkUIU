@@ -78,7 +78,7 @@ function Jobs({ initialQuery }: { initialQuery: string }) {
 
   const openPostModal = () => {
     if (currentUser?.userType !== "alumni") return notify("Only alumni can post jobs.");
-    if (!currentUser.verified) return notify("The alumni office must verify your profile before you can post jobs.");
+    if (!currentUser.verified) return notify("The LinkedUIU team must verify your profile before you can post jobs.");
     setIsPostModalOpen(true);
   };
 

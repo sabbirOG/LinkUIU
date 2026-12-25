@@ -25,7 +25,7 @@ const SIGNED_OUT: Group[] = [{
   name: "Sign in to search people, jobs and events",
   items: [
     { id: "login", title: "Sign in", detail: "Use your LinkedUIU account", href: "/login", icon: LogIn },
-    { id: "register", title: "Create an account", detail: "For UIU alumni and students", href: "/register", icon: UserPlus },
+    { id: "register", title: "Create an account", detail: "With your UIU email address", href: "/register", icon: UserPlus },
   ],
 }];
 

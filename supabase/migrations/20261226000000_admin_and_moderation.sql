@@ -41,14 +41,16 @@ create table if not exists public.client_errors (
 create index if not exists idx_profiles_waiting on public.profiles (created_at) where user_type = 'alumni' and not verified;
 
 -- ───────────────────────── WHO IS WHO ─────────────────────────
+-- False for suspended members, and for older accounts that do not use a UIU email address.
+create or replace function public.is_active() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from public.suspensions where user_id = auth.uid())
+    and exists (select 1 from auth.users u where u.id = auth.uid() and public.is_uiu_email(u.email));
+$$;
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.admins where user_id = auth.uid())
-    and not exists (select 1 from public.suspensions where user_id = auth.uid());
-$$;
-create or replace function public.is_active() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select not exists (select 1 from public.suspensions where user_id = auth.uid());
+    and public.is_active();
 $$;
 create or replace function public.require_admin() returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -156,7 +158,7 @@ begin
   if not found then raise exception 'That member does not exist.' using errcode = 'P0001'; end if;
   update public.profiles p set verified = make_verified, user_type = new_type where p.id = member;
   if make_verified and not coalesce(before.verified, false) then
-    perform public.notify_member(member, 'Your profile has been verified by the alumni office.', 'system');
+    perform public.notify_member(member, 'Your profile has been verified by the LinkedUIU team.', 'system');
   end if;
   perform public.log_admin(format('Set %s to %s, %s', before.name, new_type, case when make_verified then 'verified' else 'not verified' end));
 end $$;

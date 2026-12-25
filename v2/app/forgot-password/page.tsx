@@ -6,7 +6,7 @@ import { Mail, MailCheck } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
 import { Field, FormError, SubmitButton } from "@/components/auth/fields";
 import Captcha, { captchaEnabled } from "@/components/Captcha";
-import { authService } from "@/lib/auth";
+import { authService, UIU_EMAIL_EXAMPLE } from "@/lib/auth";
 
 export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
     <AuthShell
       headline="Back in" accent="a minute."
       title={submitted ? "Check your email" : "Forgot your password?"}
-      subtitle={submitted ? "If an account exists for that address, we have sent it a link to choose a new password." : "Enter your email and we will send you a link to choose a new one."}
+      subtitle={submitted ? "If an account exists for that address, we have sent it a link to choose a new password." : "Enter your UIU email and we will send you a link to choose a new one."}
     >
       {submitted ? (
         <>
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
           <FormError message={error} />
-          <Field label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="name@alumni.uiu.ac.bd" value={email} onChange={setEmail} />
+          <Field label="UIU email address" icon={Mail} type="email" autoComplete="email" placeholder={UIU_EMAIL_EXAMPLE} value={email} onChange={setEmail} />
           <Captcha key={captchaRound} onToken={setCaptchaToken} />
           <SubmitButton busy={isSending}>Send link</SubmitButton>
         </form>

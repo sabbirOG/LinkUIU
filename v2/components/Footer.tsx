@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/site";
 import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 
 const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
@@ -34,10 +35,10 @@ export default function Footer() {
             <img src="/assets/images/linkuiu_logo_tight.webp" alt="LinkedUIU" loading="lazy" className="h-14 w-auto" />
           </Link>
           <p className="text-lg font-medium text-slate-600 leading-relaxed mt-7 max-w-md">
-            Where United International University alumni and students find each other, share jobs and stay in touch.
+            A student-led network where UIU alumni and students find each other, share jobs and stay in touch.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <a href="mailto:alumni@uiu.ac.bd" className="inline-flex h-12 px-6 items-center gap-2.5 rounded-2xl bg-[#0f172a] text-white text-[15px] font-bold hover:bg-[#f97316] transition-colors"><Mail size={17} /> alumni@uiu.ac.bd</a>
+            {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex h-12 px-6 items-center gap-2.5 rounded-2xl bg-[#0f172a] text-white text-[15px] font-bold hover:bg-[#f97316] transition-colors"><Mail size={17} /> {CONTACT_EMAIL}</a>}
             <span className="inline-flex items-center gap-2 text-base font-medium text-slate-600"><MapPin size={18} className="text-[#f97316]" /> Dhaka, Bangladesh</span>
           </div>
         </div>
@@ -62,7 +63,7 @@ export default function Footer() {
 
       <div className="bg-[#0f172a] text-slate-300">
         <div className="page-width py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm font-medium">
-          <p>© 2026 LinkedUIU · United International University Alumni Association</p>
+          <p>© 2026 LinkedUIU · An independent, student-led initiative of the UIU community.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>

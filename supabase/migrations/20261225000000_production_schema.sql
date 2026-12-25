@@ -306,6 +306,12 @@ create index if not exists idx_messages_sender on public.messages (sender_id, cr
 create index if not exists idx_notifications_profile on public.notifications (profile_id, created_at desc);
 
 -- ───────────────────────── AUTOMATION ─────────────────────────
+-- Any UIU address: name@uiu.ac.bd, name@bscse.uiu.ac.bd and so on. A lookalike such as uiu.ac.bd.example.com fails.
+create or replace function public.is_uiu_email(mail text) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(lower(mail) ~ '^[^@[:space:]]+@([a-z0-9-]+\.)*uiu\.ac\.bd$', false);
+$$;
+
 create or replace function public.create_profile(uid uuid, mail text, meta jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare kind text;
@@ -332,6 +338,10 @@ end $$;
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  -- Covers the sign-up form, Google and the API: no other address can have an account.
+  if not public.is_uiu_email(new.email) then
+    raise exception 'A UIU email address is required.' using errcode = 'P0001';
+  end if;
   perform public.create_profile(new.id, new.email, new.raw_user_meta_data);
   return new;
 end $$;
@@ -369,6 +379,9 @@ end $$;
 create or replace function public.handle_user_email_change() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if not public.is_uiu_email(new.email) then
+    raise exception 'A UIU email address is required.' using errcode = 'P0001';
+  end if;
   update public.profile_private set email = new.email where id = new.id;
   return new;
 end $$;

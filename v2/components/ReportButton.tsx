@@ -19,7 +19,7 @@ export default function ReportButton({ type, id, className, children }: { type: 
     if (await attempt(() => reportItem(currentUser.id, type, id, reason.trim()))) {
       setIsOpen(false);
       setReason("");
-      notify("Thank you. The alumni office will review this.");
+      notify("Thank you. The LinkedUIU team will review this.");
     }
     setIsSending(false);
   };

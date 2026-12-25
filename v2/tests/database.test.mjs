@@ -49,9 +49,9 @@ describe("fresh project", () => {
   before(async () => {
     db = await open();
     for (const m of migrations) await db.exec(m);
-    await signUp(db, ALUM, "alum@example.test", { full_name: "Alum One", user_type: "alumni", dept: "CSE", batch: "221", student_id: "011 221 001" });
-    await signUp(db, STUDENT, "stud@example.test", { full_name: "Stud Two", user_type: "student", dept: "EEE", batch: "231", student_id: "011231002" });
-    await signUp(db, OTHER, "other@example.test", {});
+    await signUp(db, ALUM, "alum@uiu.ac.bd", { full_name: "Alum One", user_type: "alumni", dept: "CSE", batch: "221", student_id: "011 221 001" });
+    await signUp(db, STUDENT, "stud@bscse.uiu.ac.bd", { full_name: "Stud Two", user_type: "student", dept: "EEE", batch: "231", student_id: "011231002" });
+    await signUp(db, OTHER, "other@uiu.ac.bd", {});
     await denied(as(db, ALUM, "insert into jobs (posted_by,title,company,location) values ($1,'Dev','ACME','Dhaka')", [ALUM]));
     await db.query("update profiles set verified=true where id=$1", [ALUM]);
     job = (await as(db, ALUM, "insert into jobs (posted_by,title,company,location) values ($1,'Dev','ACME','Dhaka') returning id", [ALUM])).rows[0].id;
@@ -70,6 +70,14 @@ describe("fresh project", () => {
   test("signup without metadata (Google) still gets a profile", async () => {
     const { rows } = await db.query("select name,user_type from profiles where id=$1", [OTHER]);
     assert.deepEqual(rows[0], { name: "other", user_type: "student" });
+  });
+  test("only UIU email addresses can have an account, and lookalikes do not count", async () => {
+    for (const bad of ["a@gmail.com", "a@uiu.ac.bd.example.com", "a@fakeuiu.ac.bd", "a@b@gmail.com", "uiu.ac.bd", null]) {
+      for (const meta of [{}, { user_type: "alumni" }, { user_type: "student" }]) await assert.rejects(signUp(db, id(8), bad, meta), /UIU email/, String(bad));
+    }
+    await signUp(db, id(8), "Name@BSCSE.uiu.ac.bd", { user_type: "alumni" });
+    await assert.rejects(db.query("update auth.users set email='a@gmail.com' where id=$1", [id(8)]), /UIU email/);
+    await db.query("delete from auth.users where id=$1", [id(8)]);
   });
   test("signed-out visitors can read and write nothing", async () => {
     const { rows } = await db.query("select tablename t from pg_tables where schemaname='public'");
@@ -181,11 +189,11 @@ describe("fresh project", () => {
     assert.equal(rows[0].c, 1);
   });
   test("nobody can open conversations with everyone", async () => {
-    await db.query("insert into auth.users select gen_random_uuid(), 'x'||i||'@example.test', '{}' from generate_series(1,40) i");
+    await db.query("insert into auth.users select gen_random_uuid(), 'x'||i||'@uiu.ac.bd', '{}' from generate_series(1,40) i");
     await assert.rejects(as(db, OTHER, "select get_or_create_conversation(id) from profiles where id <> $1", [OTHER]), /too often/);
   });
   test("claiming someone's student ID does not block them", async () => {
-    await signUp(db, id(4), "real@example.test", { full_name: "Real Owner", student_id: "011221001" });
+    await signUp(db, id(4), "real@uiu.ac.bd", { full_name: "Real Owner", student_id: "011221001" });
   });
   test("Google sign-ups complete their details once", async () => {
     const sql = "select complete_profile('alumni','CSE','221','011 9')";
@@ -195,7 +203,7 @@ describe("fresh project", () => {
     await assert.rejects(as(db, OTHER, sql), /already complete/);
     await assert.rejects(as(db, STUDENT, sql), /already complete/);
     // Someone verified before filling this in is not locked out, and cannot switch type.
-    await signUp(db, id(5), "v@example.test", { user_type: "student" });
+    await signUp(db, id(5), "v@uiu.ac.bd", { user_type: "student" });
     await db.query("update profiles set verified=true where id=$1", [id(5)]);
     await as(db, id(5), sql);
     assert.deepEqual((await db.query("select user_type, dept from profiles where id=$1", [id(5)])).rows[0], { user_type: "student", dept: "CSE" });
@@ -220,15 +228,15 @@ test("upgrade keeps data from the old schema", async () => {
     create policy "legacy read" on storage.objects for select using (bucket_id = 'resumes');
     create policy "legacy all" on storage.objects for all using (true);
     create policy "other bucket" on storage.objects for select using (bucket_id = 'brochures');
-    insert into auth.users values ('${ALUM}','a@example.test','{"batch":"191"}'),('${STUDENT}','s@example.test','{}'),('${OTHER}','o@example.test','{"user_type":"alumni","dept":"EEE","batch":"181","student_id":"77"}');
-    insert into profiles (id,name,email,phone,student_id,dept) values ('${ALUM}','A','a@example.test','017','1','Civil'),('${STUDENT}','S','s@example.test',null,'2','CSE');
+    insert into auth.users values ('${ALUM}','a@uiu.ac.bd','{"batch":"191"}'),('${STUDENT}','s@uiu.ac.bd','{}'),('${OTHER}','o@uiu.ac.bd','{"user_type":"alumni","dept":"EEE","batch":"181","student_id":"77"}');
+    insert into profiles (id,name,email,phone,student_id,dept) values ('${ALUM}','A','a@uiu.ac.bd','017','1','Civil'),('${STUDENT}','S','s@uiu.ac.bd',null,'2','CSE');
     update profiles set bio = repeat('b', 5000), phone = repeat('9', 60) where id = '${STUDENT}';
     insert into jobs (posted_by,title,company,location) values ('${ALUM}','J','C','L');
     insert into job_applications (job_id,applicant_id,resume_url) select id,'${STUDENT}','https://x.supabase.co/storage/v1/object/public/resumes/old-cv.pdf' from jobs;
     insert into storage.objects (bucket_id,name) values ('resumes','old-cv.pdf');
     insert into messages (sender_id,receiver_id,content) values ('${ALUM}','${STUDENT}','one'),('${STUDENT}','${ALUM}','two');`);
   for (const m of [...migrations, ...migrations]) await db.exec(m);
-  assert.deepEqual((await as(db, ALUM, "select email,phone,student_id from profile_private")).rows, [{ email: "a@example.test", phone: "017", student_id: "1" }]);
+  assert.deepEqual((await as(db, ALUM, "select email,phone,student_id from profile_private")).rows, [{ email: "a@uiu.ac.bd", phone: "017", student_id: "1" }]);
   assert.equal((await as(db, STUDENT, "select content from messages")).rows.length, 2);
   assert.equal((await db.query("select dept from profiles where id=$1", [ALUM])).rows[0].dept, "CE");
   assert.equal((await db.query("select count(*)::int c from profiles")).rows[0].c, 3);
@@ -252,9 +260,9 @@ describe("staff and moderation", () => {
   before(async () => {
     db = await open();
     for (const m of [...migrations, ...migrations]) await db.exec(m);
-    await signUp(db, STAFF, "staff@example.test", { full_name: "Staff", user_type: "alumni", dept: "CSE" });
-    await signUp(db, ALUM, "alum@example.test", { full_name: "Alum One", user_type: "alumni", dept: "CSE", student_id: "011221001" });
-    await signUp(db, STUDENT, "stud@example.test", { full_name: "Stud Two", user_type: "student", dept: "EEE", student_id: "011221001" });
+    await signUp(db, STAFF, "staff@uiu.ac.bd", { full_name: "Staff", user_type: "alumni", dept: "CSE" });
+    await signUp(db, ALUM, "alum@uiu.ac.bd", { full_name: "Alum One", user_type: "alumni", dept: "CSE", student_id: "011221001" });
+    await signUp(db, STUDENT, "stud@bscse.uiu.ac.bd", { full_name: "Stud Two", user_type: "student", dept: "EEE", student_id: "011221001" });
     await db.query("insert into admins (user_id) values ($1)", [STAFF]);
     post = (await as(db, STUDENT, "insert into posts (author_id,content) values ($1,'bad post') returning id", [STUDENT])).rows[0].id;
   });
@@ -274,7 +282,7 @@ describe("staff and moderation", () => {
   });
   test("staff verify alumni, who can then post jobs", async () => {
     const waiting = (await call(STAFF, "admin_members('','waiting',0)")).rows;
-    assert.ok(waiting.some((m) => m.id === ALUM && m.email === "alum@example.test" && m.id_shared));
+    assert.ok(waiting.some((m) => m.id === ALUM && m.email === "alum@uiu.ac.bd" && m.id_shared));
     await call(STAFF, `admin_update_member('${ALUM}',true,'alumni')`);
     await as(db, ALUM, "insert into jobs (posted_by,title,company,location) values ($1,'Dev','A','D')", [ALUM]);
     assert.equal((await as(db, ALUM, "select title from notifications")).rows.length, 1);
@@ -310,6 +318,14 @@ describe("staff and moderation", () => {
     await call(STAFF, `admin_resolve_report('${report.id}',true)`);
     assert.equal((await db.query("select * from posts")).rows.length, 0);
     assert.equal((await call(STAFF, "admin_reports(0)")).rows.length, 0);
+  });
+  test("an older account without a UIU email has no access", async () => {
+    await db.exec("alter table auth.users disable trigger user");
+    await db.query("update auth.users set email='old@gmail.com' where id=$1", [ALUM]);
+    assert.equal((await as(db, ALUM, "select * from profiles")).rows.length, 0);
+    await db.query("update auth.users set email='alum@uiu.ac.bd' where id=$1", [ALUM]);
+    await db.exec("alter table auth.users enable trigger user");
+    assert.ok((await as(db, ALUM, "select * from profiles")).rows.length > 0);
   });
   test("a suspended member loses all access until restored", async () => {
     await call(STAFF, `admin_suspend('${STUDENT}',true,'Spam')`);

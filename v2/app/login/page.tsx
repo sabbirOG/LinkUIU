@@ -7,7 +7,7 @@ import { Lock, Mail } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
 import { Field, FormError, PasswordField, SubmitButton } from "@/components/auth/fields";
 import Captcha, { captchaEnabled } from "@/components/Captcha";
-import { authService } from "@/lib/auth";
+import { authService, UIU_EMAIL_EXAMPLE } from "@/lib/auth";
 import { useGlobalStore } from "@/lib/store";
 
 export default function LoginPage() {
@@ -51,10 +51,10 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthShell headline="Your UIU network," accent="for life." title="Welcome back" subtitle="Sign in to your LinkedUIU account.">
+    <AuthShell headline="Your UIU network," accent="for life." title="Welcome back" subtitle="Use your UIU email address.">
       <form onSubmit={handleLogin} className="space-y-6">
         <FormError message={error} />
-        <Field label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="name@uiu.ac.bd" value={email} onChange={setEmail} />
+        <Field label="UIU email address" icon={Mail} type="email" autoComplete="email" placeholder={UIU_EMAIL_EXAMPLE} value={email} onChange={setEmail} />
         <PasswordField
           label="Password" icon={Lock} autoComplete="current-password" placeholder="Your password" value={password} onChange={setPassword}
           action={<Link href="/forgot-password" className="text-sm font-bold text-[#f97316] hover:underline">Forgot password?</Link>}
@@ -67,7 +67,7 @@ export default function LoginPage() {
         <span className="flex-1 h-px bg-slate-200" /> or <span className="flex-1 h-px bg-slate-200" />
       </div>
       <button onClick={handleGoogle} className="w-full h-14 rounded-2xl border border-slate-200 bg-white text-[15px] font-bold text-slate-900 flex items-center justify-center gap-3 hover:bg-slate-50 hover:border-slate-300 transition-all">
-        <img src="https://www.google.com/favicon.ico" alt="" className="h-5 w-5" /> Continue with Google
+        <img src="https://www.google.com/favicon.ico" alt="" className="h-5 w-5" /> Continue with your UIU Google account
       </button>
 
       <p className="text-center text-sm font-medium text-slate-500 mt-10">

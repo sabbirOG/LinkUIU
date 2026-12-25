@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Briefcase, CalendarDays, Clock, GraduationCap, MapPin, MessageSquare, Mic, Plus, Search } from "lucide-react";
 import { DEPARTMENTS } from "@/lib/departments";
+import { CONTACT_EMAIL } from "@/lib/site";
 import type { HomeFacts } from "@/lib/home";
 
 const heading = "text-4xl sm:text-5xl 2xl:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.08]";
@@ -14,11 +15,11 @@ export function Numbers({ facts }: { facts: HomeFacts }) {
   ].filter((f) => f.value >= 10);
   if (facts.members < 100) return null;
   return (
-    <section className="bg-[#0f172a] text-white">
+    <section className="bg-white text-[#0f172a]">
       <dl className="page-width py-12 flex flex-wrap justify-around gap-10 text-center">
         {figures.map((f) => (
           <div key={f.label} className="flex flex-col-reverse">
-            <dt className="text-base font-medium text-slate-400">{f.label}</dt>
+            <dt className="text-base font-medium text-slate-500">{f.label}</dt>
             <dd className="text-5xl font-extrabold tracking-tight">{f.value.toLocaleString("en-US")}</dd>
           </div>
         ))}
@@ -36,7 +37,7 @@ const USES = [
 
 export function Uses() {
   return (
-    <section className="bg-slate-50 py-24">
+    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-28">
       <div className="page-width grid lg:grid-cols-[2fr_3fr] gap-12 xl:gap-20">
         <div className="lg:sticky lg:top-32 self-start">
           <h2 className={heading}>What you can do here</h2>
@@ -68,7 +69,7 @@ export function UpcomingEvents({ facts }: { facts: HomeFacts }) {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
           <div>
             <h2 className={heading}>Upcoming events</h2>
-            <p className={lead}>Reunions, talks and workshops from the alumni office.</p>
+            <p className={lead}>Reunions, talks and workshops for UIU alumni and students.</p>
           </div>
           <Link href="/dashboard/events" className={more}>All events <ArrowRight size={18} /></Link>
         </div>
@@ -96,7 +97,7 @@ export function UpcomingEvents({ facts }: { facts: HomeFacts }) {
             <div className="absolute inset-0 bg-gradient-to-r from-[#0f172a] via-[#0f172a]/80 to-[#0f172a]/20" />
             <div className="relative p-10 sm:p-16 max-w-2xl">
               <p className="text-3xl font-extrabold tracking-tight">The next event will appear here</p>
-              <p className="text-lg font-medium text-slate-300 mt-3 leading-relaxed">Create an account and you can register as soon as the alumni office announces one.</p>
+              <p className="text-lg font-medium text-slate-300 mt-3 leading-relaxed">Create an account and you can register as soon as one is announced.</p>
               <Link href="/register" className="mt-8 inline-flex h-14 px-8 rounded-2xl bg-[#f97316] hover:bg-orange-600 text-[15px] font-bold items-center transition-colors">Create an account</Link>
             </div>
           </div>
@@ -114,7 +115,7 @@ const STORIES = [
 
 export function Stories() {
   return (
-    <section className="bg-slate-50 py-24">
+    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-28">
       <div className="page-width">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
           <div>
@@ -150,7 +151,7 @@ export function Stories() {
 const GIVE = [
   { icon: GraduationCap, title: "Guide a student", text: "Answer a question about your field, review a CV or share how you got your first job.", action: "Find students", href: "/dashboard/directory" },
   { icon: Briefcase, title: "Hire from UIU", text: "Post your team's openings and get applications from people who know the same campus.", action: "Post a job", href: "/dashboard/jobs" },
-  { icon: Mic, title: "Speak or host", text: "Offer a talk, a workshop or a company visit. The alumni office will help you set it up.", action: "Email the alumni office", href: "mailto:alumni@uiu.ac.bd?subject=I%20would%20like%20to%20speak%20or%20host" },
+  { icon: Mic, title: "Speak or host", text: "Offer a talk, a workshop or a company visit, and share your experience with students.", action: "Join to get started", href: "/register" },
 ];
 
 export function GiveBack() {
@@ -176,7 +177,7 @@ export function GiveBack() {
 
 export function Departments() {
   return (
-    <section className="bg-slate-50 py-24">
+    <section className="bg-[linear-gradient(to_bottom,#fff,#f4f6fa_22%,#f4f6fa_78%,#fff)] py-28">
       <div className="page-width grid lg:grid-cols-[2fr_3fr] gap-12 xl:gap-20 items-start">
         <div>
           <h2 className={heading}>Find your department</h2>
@@ -195,12 +196,13 @@ export function Departments() {
 }
 
 const QUESTIONS = [
-  { q: "Who can join?", a: "Anyone who studied at United International University, and current students. Sign up with your student ID, department and batch." },
+  { q: "Is this an official UIU website?", a: "No. LinkedUIU belongs to UIU students and is led by them. The university does not own or run it. For official information, use uiu.ac.bd." },
+  { q: "Who can join?", a: "Anyone who studied at United International University, and current students. You need a UIU email address, ending in uiu.ac.bd." },
   { q: "Does it cost anything?", a: "No. Joining, messaging, applying for jobs and registering for events are free." },
-  { q: "How do I get verified?", a: "Sign up as an alumnus and the alumni office will check your details against your student ID. You need to be verified before you can post jobs." },
+  { q: "How do I get verified?", a: "Sign up as an alumnus and the student team will check your details against your student ID. You need to be verified before you can post jobs." },
   { q: "Who can see my information?", a: "Only signed-in members can see your profile. Your email, phone number and student ID are not shown to other members." },
   { q: "Can I delete my account?", a: "Yes. Open your profile, choose the menu, then Delete Account. Your profile, messages, applications and files are removed." },
-  { q: "I graduated years ago and forgot my student ID. What do I do?", a: "Write to alumni@uiu.ac.bd with your full name, department and graduation year, and ask them to look it up." },
+  { q: "I graduated years ago and forgot my student ID. What do I do?", a: "Ask the university. You can find how to reach its offices on the contact page of uiu.ac.bd." },
 ];
 
 export function Questions() {
@@ -209,7 +211,7 @@ export function Questions() {
       <div className="page-width grid lg:grid-cols-[2fr_3fr] gap-12 xl:gap-20">
         <div>
           <h2 className={heading}>Questions</h2>
-          <p className={lead}>Something else? Write to <a href="mailto:alumni@uiu.ac.bd" className="font-bold text-[#f97316] hover:underline">alumni@uiu.ac.bd</a>.</p>
+          {CONTACT_EMAIL && <p className={lead}>Something else? Write to <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-[#f97316] hover:underline">{CONTACT_EMAIL}</a>.</p>}
         </div>
         <div className="divide-y divide-slate-200 border-y border-slate-200">
           {QUESTIONS.map(({ q, a }) => (

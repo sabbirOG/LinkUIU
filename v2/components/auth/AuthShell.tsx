@@ -46,7 +46,7 @@ export default function AuthShell({ headline, accent, title, subtitle, wide, chi
               ))}
             </ul>
           </div>
-          <p className="hidden lg:block text-xs font-medium text-slate-500">United International University, Dhaka</p>
+          <p className="hidden lg:block text-xs font-medium text-slate-500">An independent, student-led initiative of the UIU community.</p>
         </div>
       </section>
 
