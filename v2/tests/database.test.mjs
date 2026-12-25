@@ -253,6 +253,33 @@ test("upgrade keeps data from the old schema", async () => {
   assert.equal((await as(db, STUDENT, "update connections set status='accepted'")).affectedRows, 1);
 });
 
+test("one paste into the SQL Editor of a new hosted project", async () => {
+  const db = new PGlite({ extensions: { pg_trgm } });
+  // Hosted projects run it as a role that does not own the auth tables, and give new tables no access by default.
+  await db.exec(SUPABASE.replace(/alter default privileges.*;/, "") + `
+    create role auth_admin; create role storage_admin; create role project_owner bypassrls in role storage_admin;
+    alter table auth.users owner to auth_admin; alter table storage.objects owner to storage_admin; alter table storage.buckets owner to storage_admin;
+    grant usage on schema auth, storage to auth_admin, storage_admin;
+    grant select, insert, update, delete, references, trigger on auth.users to project_owner;
+    grant create on database postgres to project_owner; grant all on schema public to project_owner with grant option;
+    grant usage, create on schema extensions to project_owner; grant usage on schema auth, storage to project_owner;
+    alter publication supabase_realtime owner to project_owner;`);
+  await db.exec("set role project_owner");
+  await db.exec(migrations.join("\n"));
+  await db.exec("reset role");
+  await signUp(db, ALUM, "alum@uiu.ac.bd", { full_name: "Alum One", user_type: "alumni", dept: "CSE", batch: "221", student_id: "011221001" });
+  await signUp(db, STUDENT, "stud@bscse.uiu.ac.bd", { full_name: "Stud Two", user_type: "student", dept: "EEE", batch: "231", student_id: "011231002" });
+  await assert.rejects(signUp(db, OTHER, "someone@gmail.com", { full_name: "No" }), /UIU email/);
+  assert.equal((await as(db, STUDENT, "select id from profiles")).rows.length, 2);
+  assert.equal((await as(db, STUDENT, "select id from profile_private")).rows.length, 1);
+  await as(db, STUDENT, "insert into posts (author_id, content) values ($1, 'hello')", [STUDENT]);
+  await as(db, STUDENT, "insert into storage.objects (bucket_id, name) values ('resumes', $1)", [`${STUDENT}/cv.pdf`]);
+  assert.equal((await as(db, null, "select public_home() h")).rows[0].h.members, 2);
+  await denied(as(db, null, "select * from profiles"));
+  await as(db, STUDENT, "select delete_my_account()");
+  assert.equal((await db.query("select count(*)::int c from profiles")).rows[0].c, 1);
+});
+
 describe("staff and moderation", () => {
   const STAFF = id(6);
   let db, post;

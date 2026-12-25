@@ -1,5 +1,10 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { isSecretKey } from "./lib/secret-key.mjs";
+
+if (isSecretKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
+  throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY holds the SECRET Supabase key. It would be sent to every visitor. Use the publishable key.");
+}
 
 const isDev = process.env.NODE_ENV === "development";
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
