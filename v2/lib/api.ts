@@ -1,7 +1,7 @@
 // Every database call in the app. Lists are always paged: nothing here may read a whole table.
 import { supabase } from "./supabase";
 import * as map from "./mappers";
-import type { ConnectionLink, ItemType, Message, NetworkMember, NewJob, Person, ProfileUpdate, UserType } from "./types";
+import type { ConnectionLink, ItemType, Message, NetworkMember, NewJob, Person, Profile, ProfileUpdate, UserType } from "./types";
 
 export const PAGE = 20;
 const MB = 1024 * 1024;
@@ -17,7 +17,7 @@ const MESSAGE = "id,conversation_id,sender_id,content,is_read,created_at";
 type Result<T> = { data: T; error: { message: string; code?: string } | null };
 
 /** Turns database errors into something a member can act on. */
-function check<T>({ data, error }: Result<T>): NonNullable<T> {
+export function check<T>({ data, error }: Result<T>): NonNullable<T> {
   if (error) {
     if (error.code === "23505") throw new Error("You have already done that.");
     if (error.code === "42501") throw new Error("You don't have permission to do that.");
@@ -33,7 +33,41 @@ function check<T>({ data, error }: Result<T>): NonNullable<T> {
 export const cleanTerm = (q: string) => q.replace(/[%_*,()"'\\:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 export const isUuid = (v: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 
-const range = (page: number, size = PAGE): [number, number] => [page * size, page * size + size - 1];
+export const range = (page: number, size = PAGE): [number, number] => [page * size, page * size + size - 1];
+
+// ─── Sign-in ────────────────────────────────────────────────────────────────
+export interface Bootstrap { suspended: boolean; isAdmin: boolean; profile: Profile | null; links: ConnectionLink[]; saved: string[] }
+
+/** Everything the app needs about the signed-in member, in one request. */
+export async function bootstrap(): Promise<Bootstrap> {
+  const data = check(await supabase.rpc("bootstrap"));
+  return {
+    suspended: data.suspended === true,
+    isAdmin: data.is_admin === true,
+    profile: data.profile ? map.toProfile(data.profile) : null,
+    links: (data.links ?? []).map(toLink),
+    saved: data.saved ?? [],
+  };
+}
+
+export async function deleteMyAccount(me: string) {
+  // Files are not covered by the database's cascade, so they go first.
+  for (const bucket of ["profiles", "resumes"]) {
+    const { data, error } = await supabase.storage.from(bucket).list(me, { limit: 1000 });
+    if (error) throw new Error("Your files could not be deleted. Please try again.");
+    if (!data.length) continue;
+    const removed = await supabase.storage.from(bucket).remove(data.map((f) => `${me}/${f.name}`));
+    if (removed.error) throw new Error("Your files could not be deleted. Please try again.");
+  }
+  check({ data: true, error: (await supabase.rpc("delete_my_account")).error });
+}
+
+export type ReportType = "post" | "comment" | "job" | "member";
+export async function reportItem(me: string, type: ReportType, id: string, reason: string) {
+  const { error } = await supabase.from("reports").insert({ reporter_id: me, item_type: type, item_id: id, reason });
+  if (error?.code === "23505") throw new Error("You have already reported this.");
+  check({ data: true, error });
+}
 
 // ─── Profiles ───────────────────────────────────────────────────────────────
 export async function getProfile(id: string) {
@@ -216,11 +250,6 @@ export async function addComment(me: string, postId: string, content: string) {
     .insert({ post_id: postId, author_id: me, content: content.trim() }).select(COMMENT).single()));
 }
 
-export async function getSaved(me: string) {
-  return check(await supabase.from("saved_items").select("item_type,item_id").eq("user_id", me)
-    .order("created_at", { ascending: false }).limit(500)).map((r) => `${r.item_type}:${r.item_id}`);
-}
-
 export async function setSaved(me: string, type: ItemType, id: string, saved: boolean) {
   const { error } = saved
     ? await supabase.from("saved_items").insert({ user_id: me, item_type: type, item_id: id })
@@ -229,10 +258,13 @@ export async function setSaved(me: string, type: ItemType, id: string, saved: bo
 }
 
 // ─── Connections ────────────────────────────────────────────────────────────
+const toLink = (r: { id: string; status: ConnectionLink["status"]; user_id: string; friend_id: string }): ConnectionLink =>
+  ({ id: r.id, status: r.status, userId: r.user_id, friendId: r.friend_id });
+
 export async function getConnectionLinks(me: string): Promise<ConnectionLink[]> {
   return check(await supabase.from("connections").select("id,status,user_id,friend_id")
     .or(`user_id.eq.${me},friend_id.eq.${me}`).order("created_at", { ascending: false }).limit(1000))
-    .map((r) => ({ id: r.id, status: r.status, userId: r.user_id, friendId: r.friend_id }));
+    .map(toLink);
 }
 
 export async function getNetwork(me: string, tab: "my-network" | "requests", page: number): Promise<NetworkMember[]> {

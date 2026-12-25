@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Loader2, Send } from "lucide-react";
+import { Flag, Loader2, Send } from "lucide-react";
+import ReportButton from "./ReportButton";
 import { addComment, getComments } from "@/lib/api";
 import { useGlobalStore } from "@/lib/store";
 import { formatRelativeTime } from "@/lib/utils";
@@ -37,6 +38,7 @@ export default function PostComments({ postId, onAdded }: { postId: string; onAd
             <Link href={`/dashboard/profile/${c.author?.id}`} className="text-slate-900 hover:text-[#f97316] transition-colors">{c.author?.name}</Link>
             <span className="opacity-30">•</span>
             <span>{formatRelativeTime(c.createdAt)}</span>
+            {c.author?.id !== currentUser?.id && <ReportButton type="comment" id={c.id} className="ml-auto text-slate-300 hover:text-slate-900"><Flag size={12} /></ReportButton>}
           </div>
           <p className="text-sm font-medium text-slate-700 mt-1 whitespace-pre-wrap break-words">{c.content}</p>
         </div>

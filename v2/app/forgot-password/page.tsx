@@ -5,6 +5,7 @@ import Link from "next/link";
 import { authService } from "@/lib/auth";
 import { KeyRound, Mail, ArrowLeft, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import Captcha, { captchaEnabled } from "@/components/Captcha";
 import Footer from "@/components/Footer";
 
 export default function ForgotPasswordPage() {
@@ -12,15 +13,19 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string>();
+  const [captchaRound, setCaptchaRound] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captchaEnabled && !captchaToken) return setError("Please wait for the security check, then try again.");
     setIsSending(true);
     setError(null);
     try {
-      await authService.sendPasswordReset(email);
+      await authService.sendPasswordReset(email, captchaToken);
       setSubmitted(true);
     } catch (err) {
+      setCaptchaRound((n) => n + 1);
       setError(err instanceof Error ? err.message : "The email could not be sent. Please try again.");
     }
     setIsSending(false);
@@ -60,6 +65,7 @@ export default function ForgotPasswordPage() {
                  </div>
               </div>
 
+              <Captcha key={captchaRound} onToken={setCaptchaToken} />
               <button 
                 type="submit"
                 disabled={isSending}

@@ -24,7 +24,7 @@ export default function InterviewsPage() {
       title: "Scaling Global Frontiers: A Journey from UIU to the World Stage",
       quote: "The foundation built at UIU wasn't just technical—it was about the resilience to compete on the world stage.",
       excerpt: "In this exclusive interview, Dr. Kabir discusses how his time at UIU prepared him for the rigors of Ivy League research and his passion for mentoring the next generation of Bangladeshi scholars.",
-      image: "/assets/images/featured/alumni-kabir.jpg",
+      image: "/assets/images/featured/alumni-kabir.webp",
       batch: "2012"
     },
     {
@@ -35,7 +35,7 @@ export default function InterviewsPage() {
       title: "From Code to Impact: Empowering the Next Generation of Women in Tech",
       quote: "Your network is your net worth in the global economy. UIU gave me the starting capital.",
       excerpt: "Achia shares her story of founding one of Bangladesh's most influential digital platforms and why she believes the alumni network is the most valuable asset for any graduate.",
-      image: "/assets/images/featured/alumni-nila.jpg",
+      image: "/assets/images/featured/alumni-nila.webp",
       batch: "2010"
     },
     {
@@ -46,7 +46,7 @@ export default function InterviewsPage() {
       title: "Navigating the FAANG Interview Trail: Strategies for Success",
       quote: "Consistency is more powerful than brilliance. The culture of hard work at UIU stayed with me.",
       excerpt: "Zakir walks us through his preparation strategy for Amazon, his daily routine, and how Bangladeshi engineers can position themselves for global roles.",
-      image: "/assets/images/featured/alumni-zakir.jpg",
+      image: "/assets/images/featured/alumni-zakir.webp",
       batch: "2014"
     }
   ];

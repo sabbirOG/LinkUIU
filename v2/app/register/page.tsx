@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import Captcha, { captchaEnabled } from "@/components/Captcha";
 import Footer from "@/components/Footer";
 import { cn } from "@/lib/utils";
 import { DEPARTMENTS } from "@/lib/departments";
@@ -20,20 +21,24 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string>();
+  const [captchaRound, setCaptchaRound] = useState(0);
   const [success, setSuccess] = useState(false);
   const [mustConfirm, setMustConfirm] = useState(false);
   const router = useRouter();
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captchaEnabled && !captchaToken) return setError("Please wait for the security check, then try again.");
     setIsLoading(true);
     setError(null);
 
     try {
-      setMustConfirm(await authService.signUp({ email, password, fullName, studentId, userType, dept, batch }));
+      setMustConfirm(await authService.signUp({ email, password, fullName, studentId, userType, dept, batch, captchaToken }));
       setSuccess(true);
       setIsLoading(false);
     } catch (err) {
+      setCaptchaRound((n) => n + 1);
       setError(err instanceof Error ? err.message : "An error occurred during registration. Please try again.");
       setIsLoading(false);
     }
@@ -82,7 +87,7 @@ export default function RegisterPage() {
             
             <div className="relative z-10 space-y-10">
                <div className="flex items-center gap-3">
-                  <img src="/assets/images/uiu_logo.png" alt="UIU" className="h-6 brightness-0 invert opacity-60" />
+                  <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-6 brightness-0 invert opacity-60" />
                   <div className="w-px h-4 bg-white/10"></div>
                   <span className="text-[10px] font-bold tracking-widest text-slate-500 uppercase">Institutional</span>
                </div>
@@ -205,6 +210,7 @@ export default function RegisterPage() {
                       <input required type="password" autoComplete="new-password" minLength={MIN_PASSWORD} title={`At least ${MIN_PASSWORD} characters`} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-[#f97316]/10 transition-all font-medium text-slate-900 text-xs" />
                    </div>
 
+                   <Captcha key={captchaRound} onToken={setCaptchaToken} />
                    <button 
                      disabled={isLoading} 
                      className="w-full bg-[#f97316] text-white font-black uppercase tracking-[0.2em] py-4 rounded-xl shadow-lg shadow-orange-500/10 hover:bg-slate-900 transition-all mt-4 flex items-center justify-center gap-3 group disabled:opacity-70 disabled:cursor-not-allowed text-[11px]"

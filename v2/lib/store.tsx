@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { Session } from "@supabase/supabase-js";
 import { isConfigured, supabase } from "./supabase";
 import * as api from "./api";
+import { watchErrors } from "./errors";
 import type { ConnectionLink, ConnectionState, ItemType, Profile, ProfileUpdate } from "./types";
 
 // Only what every page needs about the signed-in member lives here.
@@ -13,6 +14,8 @@ interface GlobalContextType {
   userSession: Session | null;
   currentUser: Profile | null;
   isLoaded: boolean;
+  isAdmin: boolean;
+  isSuspended: boolean;
   isCloudMode: boolean;
   retryLoad: () => void;
   updateProfile: (updates: ProfileUpdate) => Promise<boolean>;
@@ -39,6 +42,7 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
   // Which user the loaded data belongs to; "loaded" means it matches the session.
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<Profile | null>(null);
+  const [status, setStatus] = useState({ isAdmin: false, isSuspended: false });
   const [links, setLinks] = useState<ConnectionLink[]>([]);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [attemptNo, setAttemptNo] = useState(0);
@@ -62,15 +66,19 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     let stale = false;
-    Promise.allSettled([api.getProfile(userId), api.getConnectionLinks(userId), api.getSaved(userId)]).then(([p, c, s]) => {
+    api.bootstrap().catch(() => null).then((data) => {
       if (stale) return;
-      setCurrentUser(p.status === "fulfilled" ? p.value : null);
-      setLinks(c.status === "fulfilled" ? c.value : []);
-      setSaved(new Set(s.status === "fulfilled" ? s.value : []));
+      setCurrentUser(data?.profile ?? null);
+      setStatus({ isAdmin: data?.isAdmin ?? false, isSuspended: data?.suspended ?? false });
+      setLinks(data?.links ?? []);
+      setSaved(new Set(data?.saved));
       setLoadedFor(userId);
     });
     return () => { stale = true; };
   }, [userId, attemptNo]);
+
+  // Only signed-in members report errors; the database refuses the rest.
+  useEffect(() => (userId ? watchErrors() : undefined), [userId]);
 
   const isLoaded = sessionReady && (!userId || loadedFor === userId);
   const user = isLoaded && userId ? currentUser : null;
@@ -109,6 +117,8 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
       userSession: session,
       currentUser: user,
       isLoaded,
+      isAdmin: Boolean(user) && status.isAdmin,
+      isSuspended: isLoaded && Boolean(userId) && status.isSuspended,
       isCloudMode: isConfigured,
       retryLoad: () => { setLoadedFor(null); setAttemptNo((n) => n + 1); },
       updateProfile: (updates) => attempt(async () => {
@@ -157,7 +167,7 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
         window.location.href = "/";
       },
     };
-  }, [session, user, userId, isLoaded, links, saved, attempt, notify]);
+  }, [session, user, userId, isLoaded, status, links, saved, attempt, notify]);
 
   return (
     <GlobalContext.Provider value={value}>

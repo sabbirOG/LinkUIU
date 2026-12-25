@@ -35,7 +35,7 @@ export default function InterviewDetailPage() {
         
         <p>Today, as he manages his own research lab, he looks back at the UIU alumni network as a sleeping giant. \"We have brilliant minds at Google, Intel, and top-tier universities. Connecting these dots is the next big step for our institution.\"</p>
       `,
-      image: "/assets/images/featured/alumni-kabir.jpg",
+      image: "/assets/images/featured/alumni-kabir.webp",
       batch: "2012",
       date: "Oct 12, 2025"
     },
@@ -59,7 +59,7 @@ export default function InterviewDetailPage() {
         <h4>Building the Network</h4>
         <p>Achia emphasizes that the alumni network is the most valuable asset any graduate carries. She frequently recruits from UIU, citing the 'specialized mindset' and work ethic that the institution instills in its students.</p>
       `,
-      image: "/assets/images/featured/alumni-nila.jpg",
+      image: "/assets/images/featured/alumni-nila.webp",
       batch: "2010",
       date: "Oct 08, 2025"
     },
@@ -83,7 +83,7 @@ export default function InterviewDetailPage() {
         <h4>Advice for Aspiring Graduates</h4>
         <p>Zakir's advice is simple: master the basics and leverage your alumni. \"There's likely someone from UIU in almost every major tech company now. Reach out, ask for referrals, and keep the UIU flag flying high.\""</p>
       `,
-      image: "/assets/images/featured/alumni-zakir.jpg",
+      image: "/assets/images/featured/alumni-zakir.webp",
       batch: "2014",
       date: "Sep 28, 2025"
     }

@@ -7,6 +7,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import useSWR from "swr";
 import { Send, Search, User, MessageSquare, ShieldCheck, ArrowLeft, Loader2 } from "lucide-react";
 import { getConversation, getConversations, getMessages, isUuid, markMessagesRead, MESSAGE_PAGE, openConversation, sendMessage } from "@/lib/api";
+import { useLiveRows } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import type { Message } from "@/lib/types";
@@ -72,15 +73,7 @@ function Messages() {
   }, [me, userIdFromUrl, attempt, refreshConversations]);
 
   // Keep the conversation list current while this page is open.
-  useEffect(() => {
-    if (!me) return;
-    const refresh = () => { refreshConversations(); };
-    const channel = supabase.channel(`inbox:${me}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversations", filter: `user_1_id=eq.${me}` }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversations", filter: `user_2_id=eq.${me}` }, refresh)
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [me, refreshConversations]);
+  useLiveRows(me ? `inbox:${me}` : null, "conversations", [`user_1_id=eq.${me}`, `user_2_id=eq.${me}`], () => { refreshConversations(); });
 
   // Load the open conversation and follow it live.
   useEffect(() => {

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import Captcha, { captchaEnabled } from "@/components/Captcha";
 import Footer from "@/components/Footer";
 import { authService } from "@/lib/auth";
 import { useGlobalStore } from "@/lib/store";
@@ -14,6 +15,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string>();
+  const [captchaRound, setCaptchaRound] = useState(0);
   const router = useRouter();
   const { userSession } = useGlobalStore();
 
@@ -24,12 +27,14 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (captchaEnabled && !captchaToken) return setError("Please wait for the security check, then try again.");
     setLoading(true);
     setError(null);
 
     try {
-      await authService.signIn(email, password);
+      await authService.signIn(email, password, captchaToken);
     } catch (err) {
+      setCaptchaRound((n) => n + 1);
       setError(err instanceof Error ? err.message : "Failed to sign in. Please check your credentials.");
       setLoading(false);
     }
@@ -56,7 +61,7 @@ export default function LoginPage() {
             
             <div className="relative z-10 space-y-10">
                <div className="flex items-center gap-3">
-                  <img src="/assets/images/uiu_logo.png" alt="UIU" className="h-8 brightness-0 invert opacity-60" />
+                  <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-8 brightness-0 invert opacity-60" />
                   <div className="w-px h-5 bg-white/10"></div>
                   <span className="text-[11px] font-bold tracking-widest text-slate-400 uppercase">Institutional</span>
                </div>
@@ -137,6 +142,7 @@ export default function LoginPage() {
                       />
                    </div>
 
+                   <Captcha key={captchaRound} onToken={setCaptchaToken} />
                    <button 
                      disabled={loading}
                      className="w-full bg-[#f97316] text-white font-black uppercase tracking-[0.2em] py-5 rounded-xl shadow-[0_10px_30px_-10px_rgba(249,115,22,0.4)] hover:bg-orange-600 hover:shadow-orange-200 transition-all flex items-center justify-center gap-3 group disabled:opacity-70 disabled:cursor-not-allowed"

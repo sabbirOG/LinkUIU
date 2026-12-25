@@ -8,7 +8,7 @@ import StatusPanel from "./StatusPanel";
 import { useGlobalStore } from "@/lib/store";
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { isLoaded, userSession, currentUser, retryLoad } = useGlobalStore();
+  const { isLoaded, isSuspended, userSession, currentUser, retryLoad } = useGlobalStore();
 
   if (!isLoaded) {
     return (
@@ -29,6 +29,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
         action="Proceed to Sign In"
       />
     );
+  }
+
+  if (isSuspended) {
+    return <StatusPanel title="Account Suspended" message="Your account has been suspended by the alumni office. Please contact them if you think this is a mistake." href="/" action="Go Home" />;
   }
 
   if (!currentUser) {

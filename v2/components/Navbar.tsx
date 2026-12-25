@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import useSWR from "swr";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Bell, Menu, X, Search, User, Briefcase, Calendar, ArrowRight, History, Command, LogOut } from "lucide-react";
+import { Bell, ShieldCheck, Menu, X, Search, User, Briefcase, Calendar, ArrowRight, History, Command, LogOut } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { searchAll } from "@/lib/api";
 import { useDebounced } from "@/lib/hooks";
@@ -26,7 +26,7 @@ const navLinks = [
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentUser, signOut } = useGlobalStore();
+  const { currentUser, isAdmin, signOut } = useGlobalStore();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -79,7 +79,7 @@ export default function Navbar() {
           <div className="flex items-center gap-6 lg:gap-2 xl:gap-6 shrink-0">
             <Link href="/" className="flex items-center gap-4 lg:gap-2 xl:gap-4 shrink-0 hover:opacity-90 transition-opacity">
               <img 
-                src="/assets/images/uiu_logo.png" 
+                src="/assets/images/uiu_logo.webp" 
                 alt="UIU" 
                 className={cn(
                   "h-8 w-auto max-w-none transition-all duration-300",
@@ -88,7 +88,7 @@ export default function Navbar() {
               />
               <div className={cn("w-px h-6 transition-colors duration-300", isScrolled ? "bg-slate-200" : "bg-white/20")}></div>
               <img 
-                src="/assets/images/linkuiu_logo.png" 
+                src="/assets/images/linkuiu_logo.webp" 
                 alt="LinkedUIU" 
                 className={cn(
                   "h-5 w-auto max-w-none transition-all duration-300",
@@ -155,6 +155,19 @@ export default function Navbar() {
               Enter Feed
             </Link>
 
+            {isAdmin && (
+              <Link
+                href="/dashboard/admin"
+                aria-label="Control Center"
+                title="Control Center"
+                className={cn(
+                  "hidden lg:flex h-10 w-10 items-center justify-center rounded-xl transition-all border shrink-0 hover:text-[#f97316]",
+                  isScrolled ? "bg-white text-slate-400 border-slate-200" : "bg-white/10 text-white border-white/20"
+                )}
+              >
+                <ShieldCheck size={16} strokeWidth={3} />
+              </Link>
+            )}
             {currentUser && (
               <button
                 onClick={signOut}
@@ -309,9 +322,9 @@ export default function Navbar() {
           {/* Header inside Menu */}
           <div className="flex items-center justify-between p-5 border-b border-slate-50 shrink-0">
              <div className="flex items-center gap-3">
-               <img src="/assets/images/uiu_logo.png" alt="UIU" className="h-6" />
+               <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-6" />
                <div className="w-px h-4 bg-slate-200"></div>
-               <img src="/assets/images/linkuiu_logo.png" alt="LinkedUIU" className="h-4" />
+               <img src="/assets/images/linkuiu_logo.webp" alt="LinkedUIU" className="h-4" />
              </div>
              <button 
                onClick={() => setMobileMenuOpen(false)} 
@@ -332,6 +345,7 @@ export default function Navbar() {
                 { name: "Messages", href: "/dashboard/messages", icon: <History size={18} /> },
                 { name: "Notifications", href: "/dashboard/notifications", icon: <Bell size={18} /> },
                 { name: "Institutional Events", href: "/dashboard/events", icon: <Calendar size={18} /> },
+                ...(isAdmin ? [{ name: "Control Center", href: "/dashboard/admin", icon: <ShieldCheck size={18} /> }] : []),
               ].map((link) => {
                 const isActive = pathname === link.href;
                 return (

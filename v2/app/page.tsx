@@ -83,7 +83,7 @@ export default function LandingPage() {
       <section className="relative min-h-screen flex items-center justify-center text-white overflow-hidden bg-slate-950">
         <div className="absolute inset-0 z-0">
           <img 
-            src="/assets/images/banner.jpg" 
+            src="/assets/images/banner.webp" 
             alt="UIU" 
             className="w-full h-full object-cover opacity-30 grayscale-[0.5]" 
           />
@@ -135,7 +135,7 @@ export default function LandingPage() {
                   <div className="h-28 w-28 rounded-[32px] bg-white border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:border-[#f97316]/30 group-hover:shadow-xl transition-all overflow-hidden shadow-sm">
                     {alumnus.image ? (
                       <img 
-                        src={`/assets/images/featured/${alumnus.image}`} 
+                        src={`/assets/images/featured/thumb/${alumnus.image.replace(".jpg", ".webp")}`} 
                         alt={alumnus.name}
                         loading="lazy"
                         className="h-full w-full object-cover"
@@ -188,8 +188,8 @@ export default function LandingPage() {
 
           <div className="grid lg:grid-cols-2 gap-10">
             {[
-              { title: "ANNUAL ALUMNI IFTAR MAHFIL 2026", date: "MAR 14", location: "Dhaka HQ", image: "/assets/images/banner.jpg" },
-              { title: "NORTH AMERICA REUNION GALA", date: "APR 05", location: "Toronto Node", image: "/assets/images/uiu-godhuli.jpg" }
+              { title: "ANNUAL ALUMNI IFTAR MAHFIL 2026", date: "MAR 14", location: "Dhaka HQ", image: "/assets/images/banner.webp" },
+              { title: "NORTH AMERICA REUNION GALA", date: "APR 05", location: "Toronto Node", image: "/assets/images/uiu-godhuli.webp" }
             ].map((event, idx) => (
               <div key={idx} className="group flex flex-col md:flex-row bg-white border border-slate-200/60 rounded-[40px] overflow-hidden hover:shadow-2xl hover:border-transparent transition-all duration-500">
                 <div className="md:w-2/5 relative h-64 md:h-auto overflow-hidden bg-slate-900">

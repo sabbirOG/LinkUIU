@@ -244,3 +244,92 @@ test("upgrade keeps data from the old schema", async () => {
   await as(db, ALUM, "insert into connections (user_id,friend_id) values ($1,$2)", [ALUM, STUDENT]);
   assert.equal((await as(db, STUDENT, "update connections set status='accepted'")).affectedRows, 1);
 });
+
+describe("staff and moderation", () => {
+  const STAFF = id(6);
+  let db, post;
+  const call = (uid, fn) => as(db, uid, `select * from ${fn}`);
+  before(async () => {
+    db = await open();
+    for (const m of [...migrations, ...migrations]) await db.exec(m);
+    await signUp(db, STAFF, "staff@example.test", { full_name: "Staff", user_type: "alumni", dept: "CSE" });
+    await signUp(db, ALUM, "alum@example.test", { full_name: "Alum One", user_type: "alumni", dept: "CSE", student_id: "011221001" });
+    await signUp(db, STUDENT, "stud@example.test", { full_name: "Stud Two", user_type: "student", dept: "EEE", student_id: "011221001" });
+    await db.query("insert into admins (user_id) values ($1)", [STAFF]);
+    post = (await as(db, STUDENT, "insert into posts (author_id,content) values ($1,'bad post') returning id", [STUDENT])).rows[0].id;
+  });
+
+  test("members cannot use or see anything meant for staff", async () => {
+    for (const fn of ["admin_stats()", "admin_members('','all',0)", `admin_update_member('${ALUM}',true,'alumni')`,
+      `admin_suspend('${STUDENT}',true,'x')`, "admin_reports(0)", `admin_resolve_report('${post}',true)`]) {
+      await assert.rejects(call(ALUM, fn), /Only staff/, fn);
+      await denied(call(null, fn));
+    }
+    await denied(as(db, ALUM, "insert into admins (user_id) values ($1)", [ALUM]));
+    await denied(as(db, STAFF, "insert into admins (user_id) values ($1)", [ALUM]));
+    for (const t of ["admins", "suspensions", "reports"]) await denied(as(db, ALUM, `select * from ${t}`));
+    for (const t of ["admin_log", "client_errors"]) assert.equal((await as(db, ALUM, `select * from ${t}`)).rows.length, 0);
+    await denied(as(db, ALUM, "insert into events (title,event_date) values ('x',current_date)"));
+    await denied(call(ALUM, "log_admin('fake')"));
+  });
+  test("staff verify alumni, who can then post jobs", async () => {
+    const waiting = (await call(STAFF, "admin_members('','waiting',0)")).rows;
+    assert.ok(waiting.some((m) => m.id === ALUM && m.email === "alum@example.test" && m.id_shared));
+    await call(STAFF, `admin_update_member('${ALUM}',true,'alumni')`);
+    await as(db, ALUM, "insert into jobs (posted_by,title,company,location) values ($1,'Dev','A','D')", [ALUM]);
+    assert.equal((await as(db, ALUM, "select title from notifications")).rows.length, 1);
+    assert.equal((await as(db, STAFF, "select * from admin_log")).rows.length, 1);
+  });
+  test("member search treats wildcards as plain text", async () => {
+    assert.equal((await call(STAFF, "admin_members('%','all',0)")).rows.length, 0);
+    assert.equal((await call(STAFF, "admin_members('stud@','all',0)")).rows.length, 1);
+  });
+  test("staff manage events", async () => {
+    const { rows } = await as(db, STAFF, "insert into events (title,event_date) values ('Iftar',current_date+3) returning id");
+    assert.equal((await as(db, ALUM, "update events set title='x'")).affectedRows, 0);
+    assert.equal((await as(db, ALUM, "delete from events")).affectedRows, 0);
+    await as(db, ALUM, "insert into event_attendance (event_id,profile_id) values ($1,$2)", [rows[0].id, ALUM]);
+    assert.equal((await as(db, STAFF, "select * from admin_log where action like 'Event%'")).rows.length, 1);
+    assert.equal((await as(db, STAFF, "update events set title='Iftar 2027'")).affectedRows, 1);
+  });
+  test("reports reach staff, and removing the item closes them", async () => {
+    const sql = "insert into reports (reporter_id,item_type,item_id,reason) values ($1,'post',$2,'Abusive')";
+    await as(db, ALUM, sql, [ALUM, post]);
+    await assert.rejects(as(db, ALUM, sql, [ALUM, post]), /duplicate key/);
+    await denied(as(db, ALUM, sql, [STUDENT, post]));
+    const [report] = (await call(STAFF, "admin_reports(0)")).rows;
+    assert.equal(report.preview, "bad post");
+    assert.equal(report.author_id, STUDENT);
+    await call(STAFF, `admin_resolve_report('${report.id}',true)`);
+    assert.equal((await db.query("select * from posts")).rows.length, 0);
+    assert.equal((await call(STAFF, "admin_reports(0)")).rows.length, 0);
+  });
+  test("a suspended member loses all access until restored", async () => {
+    await call(STAFF, `admin_suspend('${STUDENT}',true,'Spam')`);
+    for (const t of ["profiles", "posts", "messages", "jobs", "events"]) assert.equal((await as(db, STUDENT, `select * from ${t}`)).rows.length, 0, t);
+    await denied(as(db, STUDENT, "insert into posts (author_id,content) values ($1,'x')", [STUDENT]));
+    await assert.rejects(as(db, STUDENT, "select get_or_create_conversation($1)", [ALUM]), /suspended/);
+    assert.deepEqual((await as(db, STUDENT, "select bootstrap() b")).rows[0].b, { suspended: true });
+    await assert.rejects(call(STAFF, `admin_suspend('${STAFF}',true,'')`), /Staff accounts/);
+    await call(STAFF, `admin_suspend('${STUDENT}',false,'')`);
+    assert.ok((await as(db, STUDENT, "select * from profiles")).rows.length > 0);
+  });
+  test("sign-in data arrives in one call and only for yourself", async () => {
+    const b = (await as(db, STAFF, "select bootstrap() b")).rows[0].b;
+    assert.equal(b.profile.id, STAFF);
+    assert.equal(b.is_admin, true);
+    assert.equal((await as(db, ALUM, "select bootstrap() b")).rows[0].b.is_admin, false);
+    await denied(as(db, null, "select bootstrap()"));
+  });
+  test("errors are grouped and cannot flood the table", async () => {
+    for (let i = 0; i < 5; i++) await as(db, ALUM, "select log_client_error('boom','/x')");
+    assert.equal((await as(db, STAFF, "select times from client_errors")).rows[0].times, 5);
+    await assert.rejects(async () => { for (let i = 0; i < 30; i++) await as(db, ALUM, "select log_client_error($1,'/x')", [`e${i}`]); }, /too often/);
+  });
+  test("members can delete their own account and nothing else", async () => {
+    await as(db, STUDENT, "select delete_my_account()");
+    assert.equal((await db.query("select * from auth.users where id=$1", [STUDENT])).rows.length, 0);
+    assert.equal((await db.query("select * from profiles")).rows.length, 2);
+    await denied(as(db, null, "select delete_my_account()"));
+  });
+});

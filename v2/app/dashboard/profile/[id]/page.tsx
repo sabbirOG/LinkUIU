@@ -6,10 +6,11 @@ import { useParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import {
   User, Mail, MapPin, Briefcase, GraduationCap, Code, Link2, Pencil, Plus, ShieldCheck, Star, ChevronLeft, MoreVertical,
-  Camera, X, Phone, Users, Send, Share, Settings, Loader2,
+  Camera, Trash2, X, Phone, Users, Send, Share, Settings, Loader2,
 } from "lucide-react";
 import StatusPanel from "@/components/StatusPanel";
-import { getContact, getProfile, isUuid, uploadPhoto } from "@/lib/api";
+import ReportButton from "@/components/ReportButton";
+import { deleteMyAccount, getContact, getProfile, isUuid, uploadPhoto } from "@/lib/api";
 import { useGlobalStore } from "@/lib/store";
 import type { Education, Experience, ProfileUpdate, SocialLinks } from "@/lib/types";
 import { cn, shareLink } from "@/lib/utils";
@@ -133,7 +134,7 @@ function EditModal({ field, value, onSave, onClose }: {
 export default function ProfilePage() {
   const params = useParams();
   const router = useRouter();
-  const { currentUser, updateProfile, connectionWith, connect, accept, disconnect, notify, attempt } = useGlobalStore();
+  const { currentUser, updateProfile, connectionWith, connect, accept, disconnect, notify, attempt, signOut } = useGlobalStore();
   const rawId = params.id as string;
   const isSelf = rawId === "self" || rawId === currentUser?.id;
 
@@ -152,6 +153,13 @@ export default function ProfilePage() {
     setIsUploading(true);
     await attempt(async () => { await updateProfile({ photo: await uploadPhoto(currentUser.id, file) }); });
     setIsUploading(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    setIsMoreOpen(false);
+    if (!currentUser) return;
+    const typed = window.prompt("This permanently deletes your profile, posts, messages, jobs, applications and files. It cannot be undone.\n\nType DELETE to confirm:");
+    if (typed === "DELETE" && (await attempt(() => deleteMyAccount(currentUser.id)))) await signOut();
   };
 
   const connection = connectionWith(rawId);
@@ -321,6 +329,7 @@ export default function ProfilePage() {
                       </>
                     )}
 
+                    {!isSelf && <ReportButton type="member" id={profile.id} className="h-12 w-12 shrink-0 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-900 transition-all" />}
                     <div className="relative" ref={moreMenuRef}>
                       <button 
                         onClick={() => setIsMoreOpen(!isMoreOpen)}
@@ -345,6 +354,9 @@ export default function ProfilePage() {
                               <button onClick={() => { setIsMoreOpen(false); setEditModal({ field: "name", value: profile.name }); }} className="w-full flex items-center gap-3 px-5 py-3 hover:bg-slate-50 text-slate-900 text-[11px] font-black uppercase tracking-widest transition-colors">
                             <Settings size={16} className="text-slate-400" /> Edit Name
                           </button>
+                              <button onClick={handleDeleteAccount} className="w-full flex items-center gap-3 px-5 py-3 hover:bg-red-50 text-red-500 text-[11px] font-black uppercase tracking-widest transition-colors">
+                                <Trash2 size={16} /> Delete Account
+                              </button>
                             </>
                           )}
                         </div>

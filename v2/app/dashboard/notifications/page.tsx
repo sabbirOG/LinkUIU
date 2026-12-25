@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { 
@@ -16,9 +16,8 @@ import {
 import { cn, formatRelativeTime } from "@/lib/utils";
 import LoadMore from "@/components/LoadMore";
 import { getNotifications, getUnreadCount, markNotificationsRead } from "@/lib/api";
-import { usePaged } from "@/lib/hooks";
+import { useLiveRows, usePaged } from "@/lib/hooks";
 import { useGlobalStore } from "@/lib/store";
-import { supabase } from "@/lib/supabase";
 
 const DESTINATIONS: Record<string, string> = {
   job: "/dashboard/applications",
@@ -38,17 +37,7 @@ export default function NotificationsPage() {
   const { data: unreadCount = 0, mutate: refreshUnread } = useSWR(me ? ["unread", me] : null, () => getUnreadCount(me!));
 
   // Live updates are opened only on this page to keep connections low when many people are online.
-  const { refresh } = list;
-  const refreshRef = React.useRef(refresh);
-  useEffect(() => { refreshRef.current = refresh; });
-  useEffect(() => {
-    if (!me) return;
-    const channel = supabase.channel(`notifications:${me}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `profile_id=eq.${me}` },
-        () => { refreshRef.current(); refreshUnread(); })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [me, refreshUnread]);
+  useLiveRows(me ? `notifications:${me}` : null, "notifications", [`profile_id=eq.${me}`], () => { list.refresh(); refreshUnread(); });
 
   const markRead = async (id?: string) => {
     if (!me || !(await attempt(() => markNotificationsRead(me, id)))) return;

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWRInfinite from "swr/infinite";
+import { supabase } from "./supabase";
 
 /** Value that settles after the user stops typing, so search does not query on every key. */
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -33,4 +34,35 @@ export function usePaged<T extends { id: string }>(key: unknown[] | null, fetchP
     patch: (change: (items: T[]) => T[]) => mutate((pages) => pages?.map(change), { revalidate: false }),
     refresh: () => mutate(),
   };
+}
+
+/**
+ * Calls onChange when rows matching one of the filters change. When live updates are not available,
+ * for example because the plan's connection limit is reached, it checks every 30 seconds instead.
+ */
+export function useLiveRows(name: string | null, table: string, filters: string[], onChange: () => void) {
+  const latest = useRef(onChange);
+  useEffect(() => { latest.current = onChange; });
+  const filterKey = filters.join("|");
+
+  useEffect(() => {
+    if (!name) return;
+    let isLive = false;
+    let wasLive = false;
+    const channel = supabase.channel(name);
+    for (const filter of filterKey.split("|")) {
+      channel.on("postgres_changes", { event: "*", schema: "public", table, filter }, () => latest.current());
+    }
+    channel.subscribe((status) => {
+      isLive = status === "SUBSCRIBED";
+      // Coming back after a gap: fetch what was missed.
+      if (isLive && wasLive) latest.current();
+      wasLive ||= isLive;
+    });
+    const poll = setInterval(() => { if (!isLive && !document.hidden) latest.current(); }, 30000);
+    return () => {
+      clearInterval(poll);
+      supabase.removeChannel(channel);
+    };
+  }, [name, table, filterKey]);
 }

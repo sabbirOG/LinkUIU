@@ -14,9 +14,9 @@ export default function Footer() {
           <div className="lg:col-span-1 space-y-10">
             <div className="flex flex-col gap-10">
               <div className="flex items-center gap-5">
-                <img src="/assets/images/uiu_logo.png" alt="UIU" className="h-8 brightness-0 invert opacity-40" />
+                <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-8 brightness-0 invert opacity-40" />
                 <div className="w-px h-6 bg-white/10"></div>
-                <Link href="/"><img src="/assets/images/linkuiu_logo.png" alt="LinkedUIU" className="h-7 opacity-90" /></Link>
+                <Link href="/"><img src="/assets/images/linkuiu_logo.webp" alt="LinkedUIU" className="h-7 opacity-90" /></Link>
               </div>
               <p className="text-slate-500 font-bold text-[14px] leading-relaxed max-w-xs tracking-tight italic">
                 Forging connections between institutional leaders and global achievers. The official professional ecosystem for United International University.
@@ -79,7 +79,7 @@ export default function Footer() {
           </p>
 
           <div className="flex items-center gap-8 opacity-20 hover:opacity-50 transition-opacity duration-500 grayscale">
-             <img src="/assets/images/uiu_logo.png" alt="UIU" className="h-6 brightness-0 invert" />
+             <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-6 brightness-0 invert" />
           </div>
         </div>
       </div>

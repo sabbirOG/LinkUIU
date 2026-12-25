@@ -7,6 +7,7 @@ import {
   Users, Briefcase, ShieldCheck, Target, TrendingUp, Clock, MessageSquare, Share2, Calendar, Trash2, Loader2, MapPin, Bookmark,
 } from "lucide-react";
 import LoadMore from "@/components/LoadMore";
+import ReportButton from "@/components/ReportButton";
 import PostComments from "@/components/PostComments";
 import { createPost, deletePost, getEvents, getJobs, getPosts } from "@/lib/api";
 import { rankFeed, type FeedItem } from "@/lib/feed";
@@ -195,6 +196,9 @@ export default function DashboardHome() {
                        </div>
                        {entry.type === "post" && entry.author?.id === me && (
                           <button onClick={() => handleDelete(entry.item.id)} aria-label="Delete post" title="Delete post" className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 transition-colors rounded-full hover:bg-slate-50"><Trash2 size={16} /></button>
+                       )}
+                       {entry.type !== "event" && entry.author?.id !== me && (
+                          <ReportButton type={entry.type} id={entry.item.id} className="h-10 w-10 flex items-center justify-center text-slate-300 hover:text-slate-900 transition-colors rounded-full hover:bg-slate-50" />
                        )}
                     </div>
 
