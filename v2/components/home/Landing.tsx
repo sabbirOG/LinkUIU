@@ -67,9 +67,11 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
           <img 
             src="/assets/images/banner.webp" 
             alt="UIU" 
-            className="w-full h-full object-cover opacity-30 grayscale-[0.5]" 
+            className="w-full h-full object-cover opacity-90" 
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-slate-950"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/15 to-slate-950/80"></div>
+          {/* Shade only where the text sits, so the photo stays clear around it. */}
+          <div className="absolute inset-0 bg-slate-950/45 md:bg-transparent md:bg-[radial-gradient(ellipse_48%_52%_at_50%_50%,rgb(2_6_23/0.74),rgb(2_6_23/0.58)_55%,transparent)]"></div>
         </div>
         
         <div className="page-width relative z-10 text-center">
@@ -81,7 +83,7 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
             The Elite <span className="text-[#f97316]">Alumni Community</span> <br /> of UIU Graduates
           </h1>
           
-          <p className="max-w-2xl mx-auto text-base sm:text-lg font-medium text-slate-300 leading-relaxed px-4 opacity-80 mb-12">
+          <p className="max-w-2xl mx-auto text-base sm:text-lg font-medium text-slate-200 leading-relaxed px-4 mb-12">
             Join the official UIU Alumni Association network. Connecting leaders and global achievers through the definitive alumni directory and professional hub.
           </p>
           
@@ -162,8 +164,8 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
       {/* FOOTER CALL TO ACTION */}
       <section className="bg-[#0f172a] text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:28px_28px] opacity-10" />
-        <div className="page-width relative grid lg:grid-cols-2 gap-12 xl:gap-20 items-center py-20 lg:py-28">
-          <div>
+        <div className="page-width relative z-10 py-20 lg:py-32">
+          <div className="lg:w-1/2">
             <h2 className="text-5xl sm:text-6xl 2xl:text-7xl font-black tracking-tighter leading-[1.02]">
               Stay close to UIU, <span className="text-[#f97316]">wherever you go.</span>
             </h2>
@@ -190,8 +192,14 @@ export default function Landing({ facts }: { facts: HomeFacts }) {
               <Link href="/login" className="h-14 px-8 rounded-2xl border border-white/20 hover:bg-white/10 text-[15px] font-black flex items-center justify-center transition-all">Sign in</Link>
             </div>
           </div>
-          <img src="/assets/images/campus.svg" alt="Drawing of students on the UIU campus lawn" loading="lazy" className="w-full h-72 sm:h-96 lg:h-[620px] object-cover rounded-[32px]" />
         </div>
+        {/* No frame: the masks fade the drawing into the section on the sides that touch it. */}
+        <img
+          src="/assets/images/campus.svg"
+          alt="Drawing of the UIU campus and football field in the evening"
+          loading="lazy"
+          className="relative lg:absolute lg:inset-y-0 lg:right-0 w-full lg:w-[64%] h-80 sm:h-[460px] lg:h-full -mt-10 lg:mt-0 object-cover object-bottom [mask-image:linear-gradient(to_bottom,transparent,#000_35%,#000_80%,transparent)] lg:[mask-image:linear-gradient(to_right,transparent_2%,#000_34%),linear-gradient(to_bottom,transparent,#000_22%,#000_84%,transparent)] lg:[mask-composite:intersect] pointer-events-none"
+        />
       </section>
 
       <Footer />
