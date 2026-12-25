@@ -14,16 +14,22 @@ import { cn } from "@/lib/utils";
 export default function DirectoryPage() {
   return (
     <Suspense>
-      <Directory />
+      <WithQuery />
     </Suspense>
   );
 }
 
-function Directory() {
+/** The key restarts the page when a link asks for a different search or department. */
+function WithQuery() {
+  const params = useSearchParams();
+  return <Directory key={params.toString()} initialQuery={params.get("q") ?? ""} initialDept={params.get("dept")} />;
+}
+
+function Directory({ initialQuery, initialDept }: { initialQuery: string; initialDept: string | null }) {
   const { currentUser, connectionWith, connect, accept } = useGlobalStore();
   const me = currentUser?.id;
-  const [searchQuery, setSearchQuery] = useState(useSearchParams().get("q") ?? "");
-  const [selectedDepts, setSelectedDepts] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [selectedDepts, setSelectedDepts] = useState<string[]>(initialDept ? [initialDept] : []);
   const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
   const [sort, setSort] = useState<DirectorySort>("recent");
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);

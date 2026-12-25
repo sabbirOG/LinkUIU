@@ -1,0 +1,200 @@
+"use client";
+
+import React, { useCallback, useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { Departments, GiveBack, Numbers, Questions, Stories, UpcomingEvents, Uses } from "./Sections";
+import type { HomeFacts } from "@/lib/home";
+import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+
+import { useRouter } from "next/navigation";
+import { useGlobalStore } from "@/lib/store";
+
+export default function Landing({ facts }: { facts: HomeFacts }) {
+  const { userSession, isLoaded } = useGlobalStore();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && userSession) {
+      router.replace("/dashboard");
+    }
+  }, [isLoaded, userSession, router]);
+
+  const featuredAlumni = [
+    { "name": "Md. Tarek Hasan", "profession": "Software Engineer", "company": "Samsung R&D", "image": "alumni-tarek.jpg", "batch": "131", "id": "tarek-hasan" },
+    { "name": "Md Mahbub Hossain", "profession": "Lead Engineer", "company": "Apple Inc. (USA)", "image": "alumni-mahbub.jpg", "batch": "083", "id": "mahbub-hossain" },
+    { "name": "Zakir Hossen", "profession": "Software Development Engineer", "company": "Amazon", "image": "alumni-zakir.jpg", "batch": "161", "id": "zakir-hossen" },
+    { "name": "Hasan Sonet", "profession": "Senior Programmer", "company": "CITS UIU", "image": "alumni-sonet.jpg", "batch": "092", "id": "hasan-sonet" },
+    { "name": "Nizamuddin Rashid", "profession": "Additional Managing Director", "company": "United Group", "image": "alumni-nizamuddin.jpg", "batch": "052", "id": "nizamuddin-rashid" },
+    { "name": "Md Faisal Kabir", "profession": "Assistant Professor", "company": "Penn State University", "image": "alumni-kabir.jpg", "batch": "101", "id": "faisal-kabir" },
+    { "name": "Ashikur Rahman", "profession": "Senior Physical Design Engineer", "company": "Intel Corporation", "image": "alumni-ashikur.jpg", "batch": "121", "id": "ashikur-rahman" },
+    { "name": "Achia Nila", "profession": "Founder", "company": "Women in Digital", "image": "alumni-nila.jpg", "batch": "112", "id": "achia-nila" },
+    { "name": "Esfaquel Hoque", "profession": "AGM & Marketing Lead", "company": "RFL Group", "image": "alumni-esfaquel.jpg", "batch": "102", "id": "esfaquel-hoque" },
+    { "name": "Foysal Ahamed", "profession": "Principal Software Engineer", "company": "TigerIT Bangladesh Limited", "image": "alumni-foysal.jpg", "batch": "091", "id": "foysal-ahamed" }
+  ];
+  
+  const extendedAlumni = [...featuredAlumni, ...featuredAlumni, ...featuredAlumni];
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isHeld, setIsHeld] = useState(false);
+
+  // The list is shown three times. Before the end of a copy is reached, jump back by exactly
+  // one copy, which looks identical, so the row never runs out in either direction.
+  const step = useCallback((direction: 1 | -1) => {
+    const row = scrollRef.current;
+    if (!row) return;
+    const [first, second] = row.children as unknown as HTMLElement[];
+    const card = second.offsetLeft - first.offsetLeft;
+    const copy = card * (row.children.length / 3);
+    if (direction === 1 && row.scrollLeft >= copy * 2 - 5) row.scrollLeft -= copy;
+    if (direction === -1 && row.scrollLeft < card) row.scrollLeft += copy;
+    row.scrollBy({ left: direction * card, behavior: "smooth" });
+  }, []);
+
+  useEffect(() => {
+    if (isHeld || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => { if (!document.hidden) step(1); }, 1400);
+    return () => clearInterval(timer);
+  }, [isHeld, step]);
+
+  return (
+    <div className="bg-white min-h-screen">
+      <Navbar />
+
+      {/* HERO SECTION */}
+      <section className="relative min-h-screen flex items-center justify-center text-white overflow-hidden bg-slate-950">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="/assets/images/banner.webp" 
+            alt="UIU" 
+            className="w-full h-full object-cover opacity-30 grayscale-[0.5]" 
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-slate-950"></div>
+        </div>
+        
+        <div className="page-width relative z-10 text-center">
+          <div className="inline-flex items-center mb-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/80 leading-none">The Official United International University (UIU) Alumni Connect</span>
+          </div>
+          
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-8 animate-in fade-in zoom-in duration-1000">
+            The Elite <span className="text-[#f97316]">Alumni Community</span> <br /> of UIU Graduates
+          </h1>
+          
+          <p className="max-w-2xl mx-auto text-base sm:text-lg font-medium text-slate-300 leading-relaxed px-4 opacity-80 mb-12">
+            Join the official UIU Alumni Association network. Connecting leaders and global achievers through the definitive alumni directory and professional hub.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-4">
+            <Link href="/dashboard/directory" className="w-full sm:w-auto bg-[#f97316] hover:bg-orange-600 text-white px-10 py-4 rounded-xl font-bold text-sm transition-all shadow-xl active:scale-95">Explore Alumni Directory</Link>
+            <Link href="/login" className="w-full sm:w-auto bg-white/5 hover:bg-white/10 text-white border border-white/20 px-10 py-4 rounded-xl font-bold text-sm transition-all active:scale-95">Sign In to LinkedUIU</Link>
+          </div>
+        </div>
+      </section>
+
+      <Numbers facts={facts} />
+
+      {/* FEATURED ALUMNI */}
+      <section className="py-24 bg-white relative overflow-hidden">
+        <div className="page-width">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-10">
+            <div className="space-y-4 text-left">
+               <div className="text-[#f97316] font-black uppercase tracking-[0.3em] text-[11px]">
+                  Global Footprint
+               </div>
+               <h2 className="text-5xl sm:text-7xl font-black text-slate-900 tracking-tighter leading-none">Institutional Leaders</h2>
+            </div>
+          </div>
+
+          <div 
+            ref={scrollRef}
+            onPointerEnter={(e) => { if (e.pointerType === "mouse") setIsHeld(true); }}
+            onPointerLeave={() => setIsHeld(false)}
+            onFocus={() => setIsHeld(true)}
+            onBlur={() => setIsHeld(false)}
+            className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory py-4"
+          >
+            {extendedAlumni.map((alumnus, i) => (
+              <div key={i} className="shrink-0 snap-start [--n:1] sm:[--n:2] md:[--n:3] lg:[--n:4] xl:[--n:5] 2xl:[--n:6] w-[calc((100%-(var(--n)-1)*1.25rem)/var(--n))]">
+                <Link href={`/dashboard/directory?q=${encodeURIComponent(alumnus.name)}`} className="h-full bg-slate-50 border border-slate-100 rounded-[28px] p-6 flex flex-col items-center text-center gap-5 hover:bg-white hover:border-[#f97316]/20 hover:shadow-lg transition-all duration-300 group">
+                  <div className="h-20 w-20 rounded-3xl bg-white relative border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:border-[#f97316]/30 group-hover:shadow-xl transition-all overflow-hidden shadow-sm">
+                    {alumnus.image ? (
+                      <img 
+                        src={`/assets/images/featured/thumb/${alumnus.image.replace(".jpg", ".webp")}`} 
+                        alt={alumnus.name}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover bg-white"
+                        onError={(e) => e.currentTarget.style.display = 'none'}
+                      />
+                    ) : null}
+                    <span>{alumnus.name.charAt(0)}</span>
+                  </div>
+                  
+                  <div className="space-y-1.5 flex-1">
+                    <h4 className="text-base font-black text-slate-900 tracking-tight">{alumnus.name}</h4>
+                    <p className="text-[10px] font-black text-[#f97316] uppercase tracking-widest leading-relaxed">{alumnus.profession}</p>
+                    <p className="text-xs font-bold text-slate-400 tracking-tight italic">{alumnus.company}</p>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          {/* Navigation Arrows - Centered and Smaller */}
+          <div className="flex justify-center gap-3 mt-4">
+             <button onClick={() => step(-1)} aria-label="Previous" className="h-10 w-10 bg-white border border-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all shadow-sm active:scale-90">
+               <ChevronLeft size={18} />
+             </button>
+             <button onClick={() => step(1)} aria-label="Next" className="h-10 w-10 bg-white border border-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all shadow-sm active:scale-90">
+               <ChevronRight size={18} />
+             </button>
+          </div>
+        </div>
+      </section>
+
+      <Uses />
+      <UpcomingEvents facts={facts} />
+      <Stories />
+      <GiveBack />
+      <Departments />
+      <Questions />
+
+      {/* FOOTER CALL TO ACTION */}
+      <section className="bg-[#0f172a] text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:28px_28px] opacity-10" />
+        <div className="page-width relative grid lg:grid-cols-2 gap-12 xl:gap-20 items-center py-20 lg:py-28">
+          <div>
+            <h2 className="text-5xl sm:text-6xl 2xl:text-7xl font-black tracking-tighter leading-[1.02]">
+              Stay close to UIU, <span className="text-[#f97316]">wherever you go.</span>
+            </h2>
+            <p className="text-lg font-medium text-slate-300 leading-relaxed mt-6 max-w-xl">
+              Find classmates, hear about jobs from alumni, and join the next reunion. It takes about two minutes to start.
+            </p>
+            <ol className="mt-10 space-y-6">
+              {[
+                { title: "Create your account", text: "Sign up with your student ID, department and batch." },
+                { title: "Complete your profile", text: "Add your role and company so classmates can find you." },
+                { title: "Connect", text: "Message alumni, apply to jobs and join events." },
+              ].map((item, i) => (
+                <li key={item.title} className="flex gap-5">
+                  <span className="h-11 w-11 shrink-0 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center font-black text-[#f97316]">{i + 1}</span>
+                  <span>
+                    <span className="block text-lg font-black tracking-tight">{item.title}</span>
+                    <span className="block text-[15px] font-medium text-slate-400 mt-0.5">{item.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="flex flex-col sm:flex-row gap-3 mt-12">
+              <Link href="/register" className="h-14 px-8 rounded-2xl bg-[#f97316] hover:bg-orange-600 text-[15px] font-black flex items-center justify-center gap-2 transition-all active:scale-[0.99]">Create your account <ArrowRight size={18} /></Link>
+              <Link href="/login" className="h-14 px-8 rounded-2xl border border-white/20 hover:bg-white/10 text-[15px] font-black flex items-center justify-center transition-all">Sign in</Link>
+            </div>
+          </div>
+          <img src="/assets/images/campus.svg" alt="Drawing of students on the UIU campus lawn" loading="lazy" className="w-full h-72 sm:h-96 lg:h-[620px] object-cover rounded-[32px]" />
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
+}

@@ -284,6 +284,13 @@ describe("staff and moderation", () => {
     assert.equal((await call(STAFF, "admin_members('%','all',0)")).rows.length, 0);
     assert.equal((await call(STAFF, "admin_members('stud@','all',0)")).rows.length, 1);
   });
+  test("the public home page gets events and totals, and no member details", async () => {
+    await db.query("insert into events (title,event_date) values ('Past',current_date-3),('Next',current_date+30)");
+    const home = (await as(db, null, "select public_home() h")).rows[0].h;
+    assert.deepEqual(home.events.map((e) => e.title), ["Next"]);
+    assert.deepEqual(Object.keys(home).sort(), ["alumni", "events", "jobs", "members"]);
+    await db.query("delete from events");
+  });
   test("staff manage events", async () => {
     const { rows } = await as(db, STAFF, "insert into events (title,event_date) values ('Iftar',current_date+3) returning id");
     assert.equal((await as(db, ALUM, "update events set title='x'")).affectedRows, 0);

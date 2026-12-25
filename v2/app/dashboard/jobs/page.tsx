@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import useSWR from "swr";
 import { Briefcase, MapPin, Plus, Search, Clock, Target, X, SlidersHorizontal, Check, Loader2 } from "lucide-react";
@@ -14,10 +15,24 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 const EMPTY_JOB = { title: "", company: "", location: "", type: "Full-time", salary: "", description: "" };
 
 export default function JobsPage() {
+  return (
+    <Suspense>
+      <WithQuery />
+    </Suspense>
+  );
+}
+
+/** The key restarts the page's search when a new one arrives from the search window. */
+function WithQuery() {
+  const q = useSearchParams().get("q") ?? "";
+  return <Jobs key={q} initialQuery={q} />;
+}
+
+function Jobs({ initialQuery }: { initialQuery: string }) {
   const { currentUser, isSaved, toggleSaved, notify, attempt } = useGlobalStore();
   const me = currentUser?.id;
   const [activeTab, setActiveTab] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["All Employment"]);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);

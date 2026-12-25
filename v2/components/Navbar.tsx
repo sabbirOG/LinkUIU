@@ -1,16 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import useSWR from "swr";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Bell, ShieldCheck, Menu, X, Search, User, Briefcase, Calendar, ArrowRight, History, Command, LogOut } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { searchAll } from "@/lib/api";
-import { useDebounced } from "@/lib/hooks";
+import SearchDialog from "@/components/SearchDialog";
+import { usePathname } from "next/navigation";
 import { useGlobalStore } from "@/lib/store";
-
-const NO_RESULTS = { alumni: [], jobs: [], events: [] };
 
 const navLinks = [
   { name: "Activity Feed", href: "/dashboard" },
@@ -25,18 +21,10 @@ const navLinks = [
 
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { currentUser, isAdmin, signOut } = useGlobalStore();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const q = useDebounced(searchQuery.trim());
-  const { data: searchResults = NO_RESULTS, isLoading: isSearching, error: searchError } = useSWR(
-    searchOpen && currentUser && q.length > 1 ? ["search", q] : null, () => searchAll(q), { revalidateOnFocus: false });
-  const resultCount = searchResults.alumni.length + searchResults.jobs.length + searchResults.events.length;
-  const goTo = (path: string) => { router.push(path); setSearchOpen(false); };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -127,19 +115,19 @@ export default function Navbar() {
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
               className={cn(
-                "hidden md:flex items-center gap-3 px-4 py-2 border rounded-xl transition-all duration-300 group",
+                "flex items-center gap-3 h-10 px-3 md:px-4 border rounded-xl transition-all duration-300 group",
                 isScrolled 
                   ? "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300" 
                   : "bg-white/5 border-white/10 text-white/40 hover:bg-white/10 hover:border-white/20"
               )}
             >
               <Search size={14} className="group-hover:scale-110 transition-transform text-[#f97316]" />
-              <span className="text-[10px] font-black uppercase tracking-widest 2xl:inline hidden whitespace-nowrap">Search Node</span>
+              <span className="text-[10px] font-black uppercase tracking-widest 2xl:inline hidden whitespace-nowrap">Search</span>
               <div className={cn(
-                "h-5 px-1.5 rounded flex items-center justify-center text-[10px] font-black border",
+                "h-5 px-1.5 rounded hidden md:flex items-center justify-center text-[10px] font-black border",
                 isScrolled ? "bg-white border-slate-200 text-slate-300" : "bg-black/20 border-white/10 text-white/20"
               )}>
-                <Command size={10} className="mr-1" /> K
+                Ctrl K
               </div>
             </button>
 
@@ -200,121 +188,9 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Global Search Overlay */}
-        {searchOpen && (
-          <div className="fixed inset-0 z-[200] flex items-start justify-center pt-24 px-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setSearchOpen(false)}>
-            <div className="w-full max-w-2xl bg-white rounded-[32px] shadow-2xl border border-slate-100 overflow-hidden" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center p-6 border-b border-slate-50">
-                 <Search className="text-[#f97316]" size={20} strokeWidth={3} />
-                 <input 
-                   autoFocus
-                   type="text" 
-                   placeholder="INITIALIZE SIGNAL SEARCH..." 
-                   className="flex-1 bg-transparent border-none focus:ring-0 px-4 text-sm font-black uppercase tracking-[0.1em] text-slate-900 placeholder:text-slate-200"
-                   value={searchQuery}
-                   onChange={(e) => setSearchQuery(e.target.value)}
-                   onKeyDown={(e) => e.key === "Escape" && setSearchOpen(false)}
-                 />
-                 <kbd className="hidden sm:inline-flex h-7 items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 font-black text-[10px] text-slate-300">
-                   ESC
-                 </kbd>
-              </div>
-
-              <div className="max-h-[60vh] overflow-y-auto p-4 no-scrollbar">
-                 {!searchQuery ? (
-                   <div className="py-16 text-center space-y-4">
-                      <div className="h-16 w-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto border border-dashed border-slate-200">
-                        <History size={24} className="text-slate-200" />
-                      </div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">Awaiting Signal Query</p>
-                   </div>
-                 ) : (
-                   <div className="space-y-6 p-2">
-                      {/* Alumni Results */}
-                      {searchResults.alumni.length > 0 && (
-                        <div>
-                          <h4 className="text-[9px] font-black uppercase tracking-[0.3em] text-[#f97316] px-3 mb-3">
-                             Detected Nodes
-                          </h4>
-                          <div className="space-y-2">
-                             {searchResults.alumni.map(person => (
-                               <button key={person.id} onClick={() => goTo(`/dashboard/profile/${person.id}`)} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
-                                  <div className="flex items-center gap-4">
-                                     <div className="h-12 w-12 bg-slate-900 rounded-xl flex items-center justify-center font-black text-white group-hover:bg-[#f97316] transition-all">{person.name.charAt(0)}</div>
-                                     <div className="text-left">
-                                        <p className="text-sm font-black text-slate-900 tracking-tight">{person.name}</p>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{[person.job, person.company].filter(Boolean).join(" · ") || person.dept}</p>
-                                     </div>
-                                  </div>
-                                  <ArrowRight size={16} className="text-slate-200 opacity-0 group-hover:opacity-100 group-hover:translate-x-2 transition-all" />
-                               </button>
-                             ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Job Results */}
-                      {searchResults.jobs.length > 0 && (
-                        <div>
-                          <h4 className="text-[9px] font-black uppercase tracking-[0.3em] text-[#f97316] px-3 mb-3">
-                             Career Vectors
-                          </h4>
-                          <div className="space-y-2">
-                             {searchResults.jobs.map(job => (
-                               <button key={job.id} onClick={() => goTo("/dashboard/jobs")} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
-                                  <div className="flex items-center gap-4">
-                                     <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-300 group-hover:bg-orange-50 group-hover:text-[#f97316] transition-all"><Briefcase size={20} /></div>
-                                     <div className="text-left">
-                                        <p className="text-sm font-black text-slate-900 tracking-tight">{job.title}</p>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{job.company} · {job.type}</p>
-                                     </div>
-                                  </div>
-                                  <ArrowRight size={16} className="text-slate-200 opacity-0 group-hover:opacity-100 group-hover:translate-x-2 transition-all" />
-                               </button>
-                             ))}
-                          </div>
-                        </div>
-                      )}
-                      {/* Event Results */}
-                      {searchResults.events.length > 0 && (
-                        <div>
-                          <h4 className="text-[9px] font-black uppercase tracking-[0.3em] text-[#f97316] px-3 mb-3">
-                             Institutional Events
-                          </h4>
-                          <div className="space-y-2">
-                             {searchResults.events.map(event => (
-                               <button key={event.id} onClick={() => goTo("/dashboard/events")} className="w-full flex items-center justify-between p-4 hover:bg-slate-50 rounded-2xl transition-all group border border-transparent hover:border-slate-100">
-                                  <div className="flex items-center gap-4">
-                                     <div className="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-300 group-hover:bg-orange-50 group-hover:text-[#f97316] transition-all"><Calendar size={20} /></div>
-                                     <div className="text-left">
-                                        <p className="text-sm font-black text-slate-900 tracking-tight">{event.title}</p>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{event.month} {event.day} · {event.location}</p>
-                                     </div>
-                                  </div>
-                                  <ArrowRight size={16} className="text-slate-200 opacity-0 group-hover:opacity-100 group-hover:translate-x-2 transition-all" />
-                               </button>
-                             ))}
-                          </div>
-                        </div>
-                      )}
-                      {resultCount === 0 && (
-                        <p className="py-12 text-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-300">
-                          {!currentUser ? "Sign in to search the network" : searchError ? "Search is unavailable right now" : isSearching || q !== searchQuery.trim() ? "Searching..." : q.length < 2 ? "Keep typing" : "No matches found"}
-                        </p>
-                      )}
-                   </div>
-                 )}
-              </div>
-              
-              <div className="bg-slate-50 px-6 py-4 flex items-center justify-between border-t border-slate-100">
-                 <div className="flex gap-6">
-                 </div>
-                 <span className="text-[9px] font-black text-[#f97316] uppercase tracking-[0.4em]">Node Search v2.0</span>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
+
+      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
 
       {/* Mobile Menu Overlay - Moved outside header for proper isolation */}
       {mobileMenuOpen && (

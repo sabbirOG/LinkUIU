@@ -61,8 +61,8 @@ In a local test with 20,000 members and 100,000 messages, key queries took 0.3 t
 
 ## 4. For the university to confirm
 
-- `/dashboard/privacy` and `/dashboard/terms`.
+- `/privacy` and `/terms`. They describe how the app really works, but the university must approve the wording.
 - That alumni and student data may be stored on Supabase's servers outside the university.
 - That the site may call itself official and use the university's name and logo.
 - That the featured alumni agreed to their photos and quotes being used. Batch years for Md Faisal Kabir, Achia Nila and Zakir Hossen differ between the home page and the interviews.
-- The home page events (14 March and 5 April 2026) are fixed text and have passed: `v2/app/page.tsx`.
+- The alumni stories, and that alumni@uiu.ac.bd is monitored: the site tells people to write there.

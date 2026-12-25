@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { Clock, MapPin, Users, Search, CalendarDays, ArrowUpRight, Check, X, Loader2 } from "lucide-react";
 import LoadMore from "@/components/LoadMore";
@@ -11,10 +12,24 @@ import type { AlumniEvent } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function EventsPage() {
+  return (
+    <Suspense>
+      <WithQuery />
+    </Suspense>
+  );
+}
+
+/** The key restarts the page's search when a new one arrives from the search window. */
+function WithQuery() {
+  const q = useSearchParams().get("q") ?? "";
+  return <Events key={q} initialQuery={q} />;
+}
+
+function Events({ initialQuery }: { initialQuery: string }) {
   const { currentUser, attempt } = useGlobalStore();
   const me = currentUser?.id;
-  const [activeTab, setActiveTab] = useState("upcoming");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState(initialQuery ? "all" : "upcoming");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedEvent, setSelectedEvent] = useState<AlumniEvent | null>(null);
 
   const q = useDebounced(searchQuery);

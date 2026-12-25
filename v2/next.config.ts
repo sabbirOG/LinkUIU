@@ -23,6 +23,10 @@ const csp = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: path.resolve(".") },
+  // These pages used to need an account.
+  async redirects() {
+    return ["privacy", "terms"].map((page) => ({ source: `/dashboard/${page}`, destination: `/${page}`, permanent: true }));
+  },
   async headers() {
     return [
       {

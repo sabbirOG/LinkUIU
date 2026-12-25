@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import CompleteProfile from "./CompleteProfile";
 import Navbar from "./Navbar";
 import MobileBottomNav from "./MobileBottomNav";
+import SignInWall from "./auth/SignInWall";
 import StatusPanel from "./StatusPanel";
 import { useGlobalStore } from "@/lib/store";
 
@@ -20,16 +21,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   }
 
   // This is a courtesy: the real protection is the database's row level security.
-  if (!userSession) {
-    return (
-      <StatusPanel
-        title="Authentication Required"
-        message="This area is for UIU alumni and students. Please sign in to continue."
-        href="/login"
-        action="Proceed to Sign In"
-      />
-    );
-  }
+  if (!userSession) return <SignInWall />;
 
   if (isSuspended) {
     return <StatusPanel title="Account Suspended" message="Your account has been suspended by the alumni office. Please contact them if you think this is a mistake." href="/" action="Go Home" />;

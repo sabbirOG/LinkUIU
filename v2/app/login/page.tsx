@@ -22,7 +22,10 @@ export default function LoginPage() {
 
   // Covers both a fresh sign-in and visiting this page while already signed in.
   useEffect(() => {
-    if (userSession) router.replace("/dashboard");
+    if (!userSession) return;
+    // Return to the page they wanted. Only our own member pages: never an address from a link.
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    router.replace(/^\/dashboard(\/[\w-]+)*(\?[\w=%&.+-]*)?$/.test(next) ? next : "/dashboard");
   }, [userSession, router]);
 
   const handleLogin = async (e: React.FormEvent) => {

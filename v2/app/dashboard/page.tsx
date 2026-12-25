@@ -300,8 +300,8 @@ export default function DashboardHome() {
            <div className="px-4 space-y-4">
               <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.3em]">Institutional Protocol v2.0</p>
               <div className="flex gap-5 text-[10px] font-bold text-slate-400 uppercase tracking-[0.1em]">
-                 <Link href="/dashboard/terms" className="hover:text-slate-900 transition-colors">Legal</Link>
-                 <Link href="/dashboard/privacy" className="hover:text-slate-900 transition-colors">Privacy</Link>
+                 <Link href="/terms" className="hover:text-slate-900 transition-colors">Legal</Link>
+                 <Link href="/privacy" className="hover:text-slate-900 transition-colors">Privacy</Link>
                  <Link href="/dashboard/profile/self" className="hover:text-slate-900 transition-colors">Identity</Link>
               </div>
            </div>

@@ -1,85 +1,69 @@
-"use client";
-
-import React from "react";
 import Link from "next/link";
+import { ArrowUpRight, Mail, MapPin } from "lucide-react";
+
+const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
+  { title: "Explore", links: [
+    { name: "Alumni directory", href: "/dashboard/directory" },
+    { name: "Jobs", href: "/dashboard/jobs" },
+    { name: "Events", href: "/dashboard/events" },
+    { name: "Alumni stories", href: "/interviews" },
+  ] },
+  { title: "Your account", links: [
+    { name: "Sign in", href: "/login" },
+    { name: "Create an account", href: "/register" },
+    { name: "My profile", href: "/dashboard/profile/self" },
+    { name: "Forgot password", href: "/forgot-password" },
+  ] },
+  { title: "University", links: [
+    { name: "UIU website", href: "https://www.uiu.ac.bd" },
+    { name: "About UIU", href: "https://www.uiu.ac.bd/about-uiu/" },
+    { name: "Contact UIU", href: "https://www.uiu.ac.bd/contact-us/" },
+  ] },
+];
+
+const linkClass = "inline-flex items-center gap-1.5 text-[15px] font-medium text-slate-400 hover:text-white transition-colors";
 
 export default function Footer() {
   return (
-    <footer className="bg-slate-950 text-white py-32 border-t border-white/5 relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:32px_32px] opacity-5"></div>
-      <div className="page-width relative z-10">
-        <div className="grid lg:grid-cols-4 gap-20 mb-24">
-          
-          {/* Brand Info */}
-          <div className="lg:col-span-1 space-y-10">
-            <div className="flex flex-col gap-10">
-              <div className="flex items-center gap-5">
-                <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-8 brightness-0 invert opacity-40" />
-                <div className="w-px h-6 bg-white/10"></div>
-                <Link href="/"><img src="/assets/images/linkuiu_logo.webp" alt="LinkedUIU" className="h-7 opacity-90" /></Link>
-              </div>
-              <p className="text-slate-500 font-bold text-[14px] leading-relaxed max-w-xs tracking-tight italic">
-                Forging connections between institutional leaders and global achievers. The official professional ecosystem for United International University.
-              </p>
-            </div>
-          </div>
-
-          {/* Links Columns */}
-          <div className="lg:col-span-3 grid sm:grid-cols-3 gap-16 pt-2">
-            {[
-              { 
-                title: "Network Nodes", 
-                links: [
-                  { name: "Global Directory", path: "/dashboard/directory" },
-                  { name: "Career Hub", path: "/dashboard/jobs" },
-                  { name: "Activity Feed", path: "/dashboard" },
-                  { name: "Identity Portal", path: "/dashboard/profile/self" }
-                ] 
-              },
-              { 
-                title: "Institutional", 
-                links: [
-                  { name: "Campus Primary", path: "https://www.uiu.ac.bd", external: true },
-                  { name: "Governance", path: "https://www.uiu.ac.bd/about-uiu/governance/", external: true },
-                  { name: "Privacy Protocol", path: "https://www.uiu.ac.bd/privacy-policy/", external: true },
-                  { name: "Global Terms", path: "https://www.uiu.ac.bd/site-info/", external: true }
-                ] 
-              },
-              { 
-                title: "Signal Center", 
-                links: [
-                  { name: "Help Desk", path: "mailto:alumni@uiu.ac.bd", external: true },
-                  { name: "Status Report", path: "mailto:support@uiu.ac.bd?subject=LinkedUIU Issue Report", external: true },
-                  { name: "Archivist", path: "https://www.uiu.ac.bd/about-uiu/", external: true },
-                  { name: "Login Gateway", path: "/login" }
-                ] 
-              }
-            ].map((col, idx) => (
-              <div key={idx} className="space-y-8">
-                <h4 className="text-[10px] font-black text-white uppercase tracking-[0.4em] text-[#f97316]">{col.title}</h4>
-                <ul className="space-y-5 text-[11px] font-black uppercase tracking-[0.1em] text-slate-500">
-                  {col.links.map((link, lIdx) => (
-                    <li key={lIdx}>
-                      {link.external ? (
-                        <a href={link.path} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-all">{link.name}</a>
-                      ) : (
-                        <Link href={link.path} className="hover:text-white transition-all">{link.name}</Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+    <footer className="bg-[#0b1120] text-white">
+      <div className="page-width py-16 lg:py-20 grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">
+        <div className="space-y-7 max-w-sm">
+          <Link href="/" aria-label="LinkedUIU home" className="inline-flex items-center gap-5 hover:opacity-80 transition-opacity">
+            <img src="/assets/images/uiu_logo_tight.webp" alt="UIU" loading="lazy" className="h-10 w-auto brightness-0 invert" />
+            <span className="w-px h-8 bg-white/15" />
+            <img src="/assets/images/linkuiu_logo_tight.webp" alt="LinkedUIU" loading="lazy" className="h-10 w-auto brightness-0 invert" />
+          </Link>
+          <p className="text-[15px] font-medium text-slate-400 leading-relaxed">
+            Where United International University alumni and students find each other, share jobs and stay in touch.
+          </p>
+          <ul className="space-y-3">
+            <li><a href="mailto:alumni@uiu.ac.bd" className={linkClass}><Mail size={16} className="text-[#f97316]" /> alumni@uiu.ac.bd</a></li>
+            <li className="flex items-center gap-1.5 text-[15px] font-medium text-slate-400"><MapPin size={16} className="text-[#f97316]" /> Dhaka, Bangladesh</li>
+          </ul>
         </div>
 
-        <div className="pt-16 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
-          <p className="text-[9px] font-black text-slate-700 uppercase tracking-[0.5em]">
-            &copy; 2026 <span className="text-[#f97316]">United International University Alumni Association</span> · Official Platform
-          </p>
+        {COLUMNS.map((column) => (
+          <nav key={column.title} aria-label={column.title}>
+            <h2 className="text-sm font-black text-white mb-5">{column.title}</h2>
+            <ul className="space-y-3.5">
+              {column.links.map(({ name, href }) => (
+                <li key={name}>
+                  {href.startsWith("http")
+                    ? <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>{name} <ArrowUpRight size={14} /></a>
+                    : <Link href={href} className={linkClass}>{name}</Link>}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
 
-          <div className="flex items-center gap-8 opacity-20 hover:opacity-50 transition-opacity duration-500 grayscale">
-             <img src="/assets/images/uiu_logo.webp" alt="UIU" className="h-6 brightness-0 invert" />
+      <div className="border-t border-white/10">
+        <div className="page-width py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm font-medium text-slate-500">
+          <p>© 2026 LinkedUIU · United International University Alumni Association</p>
+          <div className="flex gap-6">
+            <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
           </div>
         </div>
       </div>
