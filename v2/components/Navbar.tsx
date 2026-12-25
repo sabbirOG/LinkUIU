@@ -73,7 +73,7 @@ export default function Navbar() {
             : "bg-transparent py-5"
         )}
       >
-        <div className="container mx-auto px-6 h-full flex items-center justify-between gap-4">
+        <div className="page-width h-full flex items-center justify-between gap-4">
           
           {/* Left Side: Logo Duo */}
           <div className="flex items-center gap-6 lg:gap-2 xl:gap-6 shrink-0">

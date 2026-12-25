@@ -91,7 +91,7 @@ export default function NotificationsPage() {
       
       {/* ── STICKY HEADER ─────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-200 sticky top-[64px] z-30 pt-6 pb-4">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8">
+        <div className="page-width">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-6">
              <div>
                <p className="text-[10px] font-bold text-[#f97316] uppercase tracking-widest flex items-center gap-1.5 mb-1">
@@ -133,7 +133,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* ── FEED ──────────────────────────────────────────────── */}
-      <div className="max-w-4xl mx-auto px-6 lg:px-8 py-8">
+      <div className="page-width py-8">
         <div className="space-y-3">
            {list.items.length > 0 ? (
              list.items.map((notif) => {

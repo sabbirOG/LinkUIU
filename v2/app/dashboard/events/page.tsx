@@ -35,7 +35,7 @@ export default function EventsPage() {
       
       {/* ── STICKY HEADER ─────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-200 sticky top-[64px] z-30 pt-8 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="page-width">
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-8">
             <div className="space-y-4">
@@ -79,7 +79,7 @@ export default function EventsPage() {
       </div>
 
       {/* ── DASHBOARD BODY ────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="page-width py-8 sm:py-12">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6 px-2">
           {events.items.length}{events.hasMore ? "+" : ""} ACTIVITIES FOUND
         </p>

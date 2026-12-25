@@ -100,7 +100,7 @@ export default function JobsPage() {
     <div className="min-h-screen bg-[#f8f9fb]">
       
       <div className="bg-white border-b border-slate-200 sticky top-[64px] z-30 pt-8 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="page-width">
            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-8">
              <div className="space-y-4">
                <div className="inline-flex items-center gap-2 text-[#f97316] font-black text-[10px] uppercase tracking-widest">
@@ -166,11 +166,11 @@ export default function JobsPage() {
       </div>
 
       {/* 2. BODY - Adaptive Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="page-width py-8 sm:py-12">
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-10">
            
            {/* LEFT COLUMN: Filters (Desktop) */}
-           <aside className="lg:col-span-3 hidden lg:block">
+           <aside className="lg:col-span-3 2xl:col-span-2 hidden lg:block">
               <div className="sticky top-[260px] space-y-8">
                  <div className="space-y-6">
                     <div className="flex justify-between items-center px-1">
@@ -236,7 +236,7 @@ export default function JobsPage() {
              </div>
            )}
 
-           <div className="lg:col-span-9 space-y-4 sm:space-y-6">
+           <div className="lg:col-span-9 2xl:col-span-10 space-y-4 sm:space-y-6">
               {visibleJobs.length > 0 ? (
                 <div className="space-y-4 sm:space-y-6">
                   {visibleJobs.map((job) => (

@@ -92,7 +92,7 @@ export function toApplication(r: Row): Application {
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
 
 export function toEvent(r: Row): AlumniEvent {
-  const date = str(r.event_date);
+  const date = str(r.event_date).slice(0, 10);
   const parsed = new Date(`${date}T00:00:00Z`);
   const valid = !Number.isNaN(parsed.getTime());
   return {

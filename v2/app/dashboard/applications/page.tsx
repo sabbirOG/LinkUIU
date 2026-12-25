@@ -65,7 +65,7 @@ function Applications() {
       
       {/* 1. ELITE FIXED HEADER FRAME */}
       <div className="sticky top-[64px] z-30 bg-white border-b border-slate-100 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-8 space-y-6">
+        <div className="page-width py-8 space-y-6">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
              <div className="space-y-1">
                <div className="flex items-center gap-2 text-[#f97316] font-black uppercase tracking-[0.3em] text-[8px]">
@@ -96,10 +96,10 @@ function Applications() {
       </div>
 
       {/* 2. DASHBOARD BODY */}
-      <div className="max-w-7xl mx-auto px-6 lg:px-10 pt-10 pb-32">
+      <div className="page-width pt-10 pb-32">
         <div className="grid lg:grid-cols-12 gap-10">
            
-           <div className="lg:col-span-9 space-y-4">
+           <div className="lg:col-span-9 2xl:col-span-10 space-y-4">
               {showReceived && me ? <ReceivedApplications me={me} /> : enrichedApplications.length > 0 ? (
                 enrichedApplications.map(app => (
                   <div key={app.id} className="group bg-white border border-slate-100 p-8 rounded-[3rem] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-8 shadow-sm hover:border-[#f97316]/20 transition-all duration-500 overflow-hidden hover:-translate-y-1">
@@ -134,7 +134,7 @@ function Applications() {
               )}
            </div>
 
-           <aside className="lg:col-span-3">
+           <aside className="lg:col-span-3 2xl:col-span-2">
               <div className="sticky top-[230px] space-y-6 self-start">
                  <div className="bg-white border border-slate-100 rounded-[2.5rem] overflow-hidden shadow-sm">
                     <div className="bg-slate-50/50 border-b border-slate-100 px-8 py-6 flex items-center gap-2">

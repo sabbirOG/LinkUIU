@@ -54,6 +54,16 @@
   }
 }
 
+/* The one page width: full screen, with side space that grows with the screen. */
+@utility page-width {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant sm { padding-inline: 1.5rem; }
+  @variant lg { padding-inline: 2rem; }
+  @variant 2xl { padding-inline: 3.5rem; }
+}
+
 /* Custom Utilities */
 .text-balance {
   text-wrap: balance;

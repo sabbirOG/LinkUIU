@@ -229,7 +229,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ── PROFILE CONTENT ─────────────────────────────────────────────────── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="page-width">
         <div className="bg-white rounded-[32px] border border-slate-200/60 shadow-xl -mt-16 sm:-mt-20 relative z-10 overflow-hidden max-w-full">
           <div className="p-6 sm:p-10">
             <div className="flex flex-col lg:flex-row items-center lg:items-end gap-8 pb-10 border-b border-slate-50">

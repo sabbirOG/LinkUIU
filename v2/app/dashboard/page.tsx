@@ -63,11 +63,11 @@ export default function DashboardHome() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 animate-in fade-in duration-700">
+    <div className="page-width py-6 sm:py-12 animate-in fade-in duration-700">
       <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
         
         {/* LEFT COLUMN: Profile Summary (Desktop Only) */}
-        <aside className="lg:w-[280px] flex-shrink-0 space-y-6 hidden lg:block">
+        <aside className="lg:w-[280px] 2xl:w-[340px] flex-shrink-0 space-y-6 hidden lg:block">
            <div className="bg-white border border-slate-200/60 rounded-2xl overflow-hidden shadow-sm">
               <div className="h-20 bg-slate-100/80 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px]"></div>
               <div className="px-6 pb-6 -mt-10 relative">
@@ -111,7 +111,7 @@ export default function DashboardHome() {
         </aside>
 
         {/* MAIN FEED */}
-        <div className="flex-1 max-w-2xl mx-auto w-full space-y-4 sm:space-y-6">
+        <div className="flex-1 min-w-0 w-full space-y-4 sm:space-y-6">
            
            {/* Mobile Quick Stats (Mobile Only) */}
            <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
@@ -275,7 +275,7 @@ export default function DashboardHome() {
         </div>
 
         {/* RIGHT COLUMN: Trending (Desktop Only) */}
-        <aside className="lg:w-[320px] flex-shrink-0 space-y-6 hidden xl:block">
+        <aside className="lg:w-[320px] 2xl:w-[400px] flex-shrink-0 space-y-6 hidden xl:block">
            <div className="bg-white border border-slate-200/60 p-6 rounded-2xl shadow-sm">
               <div className="flex items-center justify-between mb-6">
                  <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Career Insights</h3>

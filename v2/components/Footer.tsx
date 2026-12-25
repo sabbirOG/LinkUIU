@@ -5,9 +5,9 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="bg-slate-950 text-white py-32 px-6 border-t border-white/5 relative overflow-hidden">
+    <footer className="bg-slate-950 text-white py-32 border-t border-white/5 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:32px_32px] opacity-5"></div>
-      <div className="container mx-auto max-w-7xl relative z-10">
+      <div className="page-width relative z-10">
         <div className="grid lg:grid-cols-4 gap-20 mb-24">
           
           {/* Brand Info */}

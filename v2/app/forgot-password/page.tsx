@@ -2,11 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { authService } from "@/lib/auth";
-import { KeyRound, Mail, ArrowLeft, ShieldCheck } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import { Mail, MailCheck } from "lucide-react";
+import AuthShell from "@/components/auth/AuthShell";
+import { Field, FormError, SubmitButton } from "@/components/auth/fields";
 import Captcha, { captchaEnabled } from "@/components/Captcha";
-import Footer from "@/components/Footer";
+import { authService } from "@/lib/auth";
 
 export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -32,73 +32,27 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-white">
-      <Navbar />
-
-      <section className="pt-32 pb-20 px-6 flex items-center justify-center min-h-[calc(100vh-80px)]">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center space-y-4">
-             <div className="h-20 w-20 bg-orange-50 text-primary rounded-[1.5rem] flex items-center justify-center mx-auto shadow-sm">
-                <KeyRound size={40} />
-             </div>
-             <h1 className="text-4xl font-extrabold tracking-tight">Recover Password</h1>
-             <p className="text-slate-500 font-medium">No worries, we&apos;ll send you instructions.</p>
-          </div>
-
-          {!submitted ? (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {error && <p role="alert" className="bg-red-50 border border-red-100 p-4 rounded-xl text-red-600 text-sm font-bold">{error}</p>}
-              <div className="space-y-2">
-                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 pl-1">Email Address</label>
-                 <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
-                    <input 
-                      type="email" 
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      autoComplete="email"
-                      aria-label="Email address"
-                      placeholder="name@alumni.uiu.ac.bd"
-                      className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary/20 outline-none transition-all font-medium"
-                    />
-                 </div>
-              </div>
-
-              <Captcha key={captchaRound} onToken={setCaptchaToken} />
-              <button 
-                type="submit"
-                disabled={isSending}
-                className="w-full bg-primary hover:bg-orange-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-orange-100 transition-all hover:-translate-y-1 active:translate-y-0"
-              >
-                {isSending ? "Sending..." : "Send Recovery Link"}
-              </button>
-
-              <Link href="/login" className="flex items-center justify-center gap-2 text-slate-400 font-bold hover:text-primary transition-colors pt-4">
-                 <ArrowLeft size={16} /> Back to Sign In
-              </Link>
-            </form>
-          ) : (
-            <div className="bg-slate-50 border border-slate-100 p-8 rounded-[2rem] text-center space-y-6 animate-in fade-in zoom-in duration-500">
-               <div className="h-14 w-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto">
-                  <ShieldCheck size={28} />
-               </div>
-               <div className="space-y-2">
-                  <h3 className="text-xl font-bold">Check your email</h3>
-                  <p className="text-sm text-slate-500 font-medium leading-relaxed">If an account exists for that address, we have sent it password recovery instructions.</p>
-               </div>
-               <button 
-                 onClick={() => setSubmitted(false)}
-                 className="w-full py-4 bg-white border border-slate-200 rounded-xl font-bold text-slate-800 hover:bg-slate-50 transition-all"
-               >
-                 Resend Email
-               </button>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <Footer />
-    </main>
+    <AuthShell
+      headline="Back in" accent="a minute."
+      title={submitted ? "Check your email" : "Forgot your password?"}
+      subtitle={submitted ? "If an account exists for that address, we have sent it a link to choose a new password." : "Enter your email and we will send you a link to choose a new one."}
+    >
+      {submitted ? (
+        <>
+          <div className="h-20 w-20 rounded-3xl bg-green-50 border border-green-100 text-green-600 flex items-center justify-center mb-8"><MailCheck size={36} /></div>
+          <button onClick={() => { setSubmitted(false); setCaptchaRound((n) => n + 1); }} className="w-full h-14 rounded-2xl border border-slate-200 text-[15px] font-bold text-slate-900 hover:bg-slate-50 transition-all">Send it again</button>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <FormError message={error} />
+          <Field label="Email address" icon={Mail} type="email" autoComplete="email" placeholder="name@alumni.uiu.ac.bd" value={email} onChange={setEmail} />
+          <Captcha key={captchaRound} onToken={setCaptchaToken} />
+          <SubmitButton busy={isSending}>Send link</SubmitButton>
+        </form>
+      )}
+      <p className="text-center text-sm font-medium text-slate-500 mt-8">
+        Remembered it? <Link href="/login" className="text-[#f97316] font-bold hover:underline">Sign in</Link>
+      </p>
+    </AuthShell>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -36,44 +36,24 @@ export default function LandingPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
 
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-    if (!isPaused) {
-      interval = setInterval(() => {
-        if (scrollRef.current) {
-          const { scrollLeft, clientWidth, scrollWidth } = scrollRef.current;
-          const cardWidth = clientWidth > 1024 ? clientWidth / 3 : clientWidth > 640 ? clientWidth / 2 : clientWidth;
-          if (scrollLeft + clientWidth >= scrollWidth - 10) {
-            scrollRef.current.scrollTo({ left: scrollWidth / 3, behavior: 'auto' });
-          } else {
-            scrollRef.current.scrollBy({ left: cardWidth, behavior: 'smooth' });
-          }
-        }
-      }, 3000);
-    }
-    return () => clearInterval(interval);
-  }, [isPaused]);
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      const { scrollWidth } = scrollRef.current;
-      scrollRef.current.scrollTo({ left: scrollWidth / 3, behavior: 'auto' });
-    }
+  // The list is shown three times. Before the end of a copy is reached, jump back by exactly
+  // one copy, which looks identical, so the row never runs out in either direction.
+  const step = useCallback((direction: 1 | -1) => {
+    const row = scrollRef.current;
+    if (!row) return;
+    const [first, second] = row.children as unknown as HTMLElement[];
+    const card = second.offsetLeft - first.offsetLeft;
+    const copy = card * (row.children.length / 3);
+    if (direction === 1 && row.scrollLeft >= copy * 2 - 5) row.scrollLeft -= copy;
+    if (direction === -1 && row.scrollLeft < card) row.scrollLeft += copy;
+    row.scrollBy({ left: direction * card, behavior: "smooth" });
   }, []);
 
-  const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const { scrollLeft, clientWidth, scrollWidth } = scrollRef.current;
-      const cardWidth = clientWidth > 1024 ? clientWidth / 3 : clientWidth > 640 ? clientWidth / 2 : clientWidth;
-      if (direction === 'right' && scrollLeft + clientWidth >= scrollWidth - 10) {
-        scrollRef.current.scrollTo({ left: scrollWidth / 3, behavior: 'auto' });
-      } else if (direction === 'left' && scrollLeft <= 10) {
-        scrollRef.current.scrollTo({ left: scrollWidth / 3, behavior: 'auto' });
-      } else {
-        scrollRef.current.scrollBy({ left: direction === 'left' ? -cardWidth : cardWidth, behavior: 'smooth' });
-      }
-    }
-  };
+  useEffect(() => {
+    if (isPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => { if (!document.hidden) step(1); }, 3000);
+    return () => clearInterval(timer);
+  }, [isPaused, step]);
 
   return (
     <div className="bg-white min-h-screen">
@@ -90,7 +70,7 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-slate-950"></div>
         </div>
         
-        <div className="container mx-auto px-4 sm:px-6 relative z-10 text-center">
+        <div className="page-width relative z-10 text-center">
           <div className="inline-flex items-center mb-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
             <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white/80 leading-none">The Official United International University (UIU) Alumni Connect</span>
           </div>
@@ -111,12 +91,12 @@ export default function LandingPage() {
       </section>
 
       {/* FEATURED ALUMNI */}
-      <section className="py-32 bg-white relative overflow-hidden" 
+      <section className="py-24 bg-white relative overflow-hidden" 
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
-        <div className="container mx-auto max-w-7xl px-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-20">
+        <div className="page-width">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-10">
             <div className="space-y-4 text-left">
                <div className="text-[#f97316] font-black uppercase tracking-[0.3em] text-[11px]">
                   Global Footprint
@@ -127,32 +107,32 @@ export default function LandingPage() {
 
           <div 
             ref={scrollRef} 
-            className="flex gap-8 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-8"
+            className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory py-4"
           >
             {extendedAlumni.map((alumnus, i) => (
-              <div key={i} className="min-w-full sm:min-w-[50%] lg:min-w-[40%] snap-center px-2">
-                <Link href={`/dashboard/directory?q=${encodeURIComponent(alumnus.name)}`} className="bg-slate-50 border border-slate-50 rounded-[40px] p-10 flex flex-col items-center text-center space-y-8 hover:bg-white hover:border-slate-100 hover:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.08)] transition-all duration-500 group">
-                  <div className="h-28 w-28 rounded-[32px] bg-white border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:border-[#f97316]/30 group-hover:shadow-xl transition-all overflow-hidden shadow-sm">
+              <div key={i} className="shrink-0 snap-start [--n:1] sm:[--n:2] md:[--n:3] lg:[--n:4] xl:[--n:5] 2xl:[--n:6] w-[calc((100%-(var(--n)-1)*1.25rem)/var(--n))]">
+                <Link href={`/dashboard/directory?q=${encodeURIComponent(alumnus.name)}`} className="h-full bg-slate-50 border border-slate-100 rounded-[28px] p-6 flex flex-col items-center text-center gap-5 hover:bg-white hover:border-[#f97316]/20 hover:shadow-lg transition-all duration-300 group">
+                  <div className="h-20 w-20 rounded-3xl bg-white relative border border-slate-100 flex items-center justify-center text-3xl font-black text-slate-200 group-hover:border-[#f97316]/30 group-hover:shadow-xl transition-all overflow-hidden shadow-sm">
                     {alumnus.image ? (
                       <img 
                         src={`/assets/images/featured/thumb/${alumnus.image.replace(".jpg", ".webp")}`} 
                         alt={alumnus.name}
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="absolute inset-0 h-full w-full object-cover bg-white"
                         onError={(e) => e.currentTarget.style.display = 'none'}
                       />
                     ) : null}
                     <span>{alumnus.name.charAt(0)}</span>
                   </div>
                   
-                  <div className="space-y-2">
-                    <h4 className="text-2xl font-black text-slate-900 tracking-tight">{alumnus.name}</h4>
-                    <p className="text-[11px] font-black text-[#f97316] uppercase tracking-[0.2em]">{alumnus.profession}</p>
-                    <p className="text-sm font-bold text-slate-400 mt-2 tracking-tight italic opacity-70">{alumnus.company}</p>
+                  <div className="space-y-1.5 flex-1">
+                    <h4 className="text-base font-black text-slate-900 tracking-tight">{alumnus.name}</h4>
+                    <p className="text-[10px] font-black text-[#f97316] uppercase tracking-widest leading-relaxed">{alumnus.profession}</p>
+                    <p className="text-xs font-bold text-slate-400 tracking-tight italic">{alumnus.company}</p>
                   </div>
 
-                  <div className="w-full pt-8 border-t border-slate-100 mt-6">
-                     <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">
+                  <div className="w-full pt-4 border-t border-slate-100">
+                     <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">
                         Node {alumnus.batch} · Active Signal
                      </span>
                   </div>
@@ -163,10 +143,10 @@ export default function LandingPage() {
 
           {/* Navigation Arrows - Centered and Smaller */}
           <div className="flex justify-center gap-3 mt-4">
-             <button onClick={() => scroll('left')} className="h-10 w-10 bg-white border border-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all shadow-sm active:scale-90">
+             <button onClick={() => step(-1)} aria-label="Previous" className="h-10 w-10 bg-white border border-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all shadow-sm active:scale-90">
                <ChevronLeft size={18} />
              </button>
-             <button onClick={() => scroll('right')} className="h-10 w-10 bg-white border border-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all shadow-sm active:scale-90">
+             <button onClick={() => step(1)} aria-label="Next" className="h-10 w-10 bg-white border border-slate-100 text-slate-400 rounded-xl flex items-center justify-center hover:bg-slate-900 hover:text-white transition-all shadow-sm active:scale-90">
                <ChevronRight size={18} />
              </button>
           </div>
@@ -175,7 +155,7 @@ export default function LandingPage() {
 
       {/* WORLD EVENTS */}
       <section className="py-32 bg-[#f8f9fb]">
-        <div className="container mx-auto max-w-7xl px-6">
+        <div className="page-width">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 md:gap-12 mb-20">
             <div className="space-y-4 text-left">
                <div className="text-[#f97316] font-black uppercase tracking-[0.4em] text-[10px]">Temporal Vectors</div>

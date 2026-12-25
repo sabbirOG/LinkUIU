@@ -30,7 +30,7 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-[#f8f9fb]">
       <div className="bg-white border-b border-slate-200 pt-8 pb-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="page-width space-y-8">
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 text-[#f97316] font-black text-[10px] uppercase tracking-widest"><ShieldCheck size={14} strokeWidth={3} /> Alumni Office</div>
             <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 leading-none">Control <span className="text-slate-200 font-normal">Center</span></h1>
@@ -50,7 +50,7 @@ export default function AdminPage() {
           </div>
         </div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="page-width py-8">
         {tab === "Members" && <Members onChange={refresh} />}
         {tab === "Events" && <Events onChange={refresh} />}
         {tab === "Reports" && <Reports onChange={refresh} />}

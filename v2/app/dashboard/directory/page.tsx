@@ -69,7 +69,7 @@ function Directory() {
       
       {/* PROFESSIONAL HEADER FRAME */}
       <div className="bg-white border-b border-slate-200 sticky top-[64px] z-30 pt-8 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="page-width">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
             <div className="space-y-4 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-100 text-[#f97316] font-black text-[9px] uppercase tracking-widest">
@@ -109,7 +109,7 @@ function Directory() {
       </div>
 
       {/* DASHBOARD BODY */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="page-width py-8 sm:py-12">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
            
            {/* Filters Sidebar (Desktop) */}
@@ -245,7 +245,7 @@ function Directory() {
 
               {people.items.length > 0 ? (
                 <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2200px]:grid-cols-6 gap-4 sm:gap-6">
                    {people.items.map((person) => (
                       <div key={person.id} className="group relative bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-[#f97316]/30 transition-all duration-500 flex flex-col overflow-hidden">
                          <div className="p-6 flex flex-col items-center text-center space-y-4 flex-1">

@@ -76,7 +76,7 @@ export default function InterviewsPage() {
           <div className="absolute inset-x-0 top-0 h-full bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:32px_32px]"></div>
         </div>
         
-        <div className="container mx-auto px-6 relative z-10">
+        <div className="page-width relative z-10">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-white/5 backdrop-blur-md px-4 py-2 rounded-lg border border-white/10 mb-6 font-semibold uppercase tracking-wider text-[10px] text-[#f97316]">
               <Target size={14} /> Global Conversations
@@ -93,7 +93,7 @@ export default function InterviewsPage() {
 
       {/* Search & Filter Bar */}
       <section className="sticky top-[72px] z-30 bg-white border-b border-slate-100 py-4">
-        <div className="container mx-auto px-6 flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="page-width flex flex-col md:flex-row gap-4 items-center justify-between">
            <div className="relative w-full md:w-96">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
               <input 
@@ -162,11 +162,11 @@ export default function InterviewsPage() {
 
       {/* Stories Grid */}
       <section className="py-20 bg-slate-50/50">
-        <div className="container mx-auto px-6">
-          <div className="grid lg:grid-cols-1 gap-16 max-w-5xl mx-auto">
+        <div className="page-width">
+          <div className="grid lg:grid-cols-1 gap-16">
             {filteredStories.length > 0 ? (
               filteredStories.map((story) => (
-                <div key={story.id} className="group grid md:grid-cols-2 gap-12 items-center">
+                <div key={story.id} className="group grid md:grid-cols-2 2xl:grid-cols-[2fr_3fr] gap-12 2xl:gap-20 items-center">
                    <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-xl order-2 md:order-1">
                       <img src={story.image} alt={story.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent"></div>
@@ -215,7 +215,7 @@ export default function InterviewsPage() {
       {/* Suggest a Story CTA */}
       <section className="py-24 bg-[#f97316] text-white relative overflow-hidden">
         <div className="absolute top-0 right-0 h-full w-1/3 bg-white/5 -skew-x-12 translate-x-32 transition-transform"></div>
-        <div className="container mx-auto px-6 text-center relative z-10">
+        <div className="page-width text-center relative z-10">
            <MessageSquare className="mx-auto mb-8 text-white/50" size={48} />
            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-6">Know an <span className="text-[#0f172a]">Impactful</span> Story?</h2>
            <p className="text-xl font-bold mb-10 max-w-2xl mx-auto text-orange-950/60">Help us tell the stories that matter. Suggest yourself or a fellow alumnus for our next Spotlight.</p>

@@ -174,7 +174,7 @@ function Messages() {
   );
 
   return (
-    <div className="h-[calc(100vh-80px)] max-w-screen-2xl mx-auto md:p-6 lg:p-8 animate-in fade-in duration-700">
+    <div className="h-[calc(100vh-80px)] w-full md:p-6 lg:p-8 2xl:px-14 animate-in fade-in duration-700">
       <div className="bg-white border border-slate-200/60 md:rounded-[40px] shadow-2xl h-full flex overflow-hidden">
         
         {/* LEFT: Conversation List */}

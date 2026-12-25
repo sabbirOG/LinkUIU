@@ -102,7 +102,7 @@ export default function InterviewDetailPage() {
           <div className="absolute inset-x-0 top-0 h-full bg-[radial-gradient(#f97316_0.5px,transparent_0.5px)] [background-size:32px_32px]"></div>
         </div>
         
-        <div className="container mx-auto px-6 relative z-10 text-center">
+        <div className="page-width relative z-10 text-center">
             <Link href="/interviews" className="inline-flex items-center gap-2 text-slate-400 hover:text-[#f97316] transition-colors mb-8 text-[10px] font-black uppercase tracking-widest">
                <ArrowLeft size={14} /> Back to Spotlight
             </Link>
@@ -131,7 +131,7 @@ export default function InterviewDetailPage() {
 
       {/* Article Content */}
       <article className="py-20">
-         <div className="container mx-auto px-6">
+         <div className="page-width">
             <div className="max-w-3xl mx-auto">
                <div className="relative aspect-video rounded-[3rem] overflow-hidden mb-16 shadow-2xl shadow-orange-500/10 border-4 border-slate-50">
                   <img src={story.image} alt={story.name} className="w-full h-full object-cover" />
@@ -204,7 +204,7 @@ export default function InterviewDetailPage() {
 
       {/* Recommended Section */}
       <section className="py-24 bg-slate-50">
-          <div className="container mx-auto px-6">
+          <div className="page-width">
              <div className="max-w-3xl mx-auto">
                 <h3 className="text-2xl font-black text-[#0f172a] tracking-tight mb-12">More Spotlight Stories</h3>
                 <div className="grid gap-6">

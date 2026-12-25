@@ -53,7 +53,7 @@ export default function ConnectionsPage() {
 
       {/* ── STICKY HEADER ─────────────────────────────────────── */}
       <div className="bg-white border-b border-slate-200 sticky top-[64px] z-30 pt-6 sm:pt-8 pb-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="page-width">
 
           {/* Title row */}
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-8">
@@ -109,7 +109,7 @@ export default function ConnectionsPage() {
       </div>
 
       {/* ── CONTENT ───────────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="page-width py-8 sm:py-12">
 
         {/* ── REQUESTS TAB ─── */}
         {activeTab === "requests" ? (
@@ -119,7 +119,7 @@ export default function ConnectionsPage() {
             </p>
 
             {filteredData.length > 0 ? (
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid md:grid-cols-2 2xl:grid-cols-3 gap-4">
                 {filteredData.map(req => (
                   <div key={req.id} className="group bg-white border border-slate-200 p-6 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center gap-6 hover:border-[#f97316]/30 transition-all duration-300 shadow-sm hover:shadow-md">
                     {/* Avatar */}
@@ -181,7 +181,7 @@ export default function ConnectionsPage() {
             </p>
 
             {filteredData.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[2200px]:grid-cols-7 gap-4 sm:gap-6">
                 {filteredData.map(person => (
                   <div key={person.id} className="group bg-white border border-slate-200 p-6 rounded-[32px] shadow-sm hover:shadow-xl hover:border-[#f97316]/30 transition-all duration-500">
                     {/* Card top */}
