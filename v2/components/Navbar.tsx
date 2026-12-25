@@ -65,24 +65,11 @@ export default function Navbar() {
           
           {/* Left Side: Logo Duo */}
           <div className="flex items-center gap-6 lg:gap-2 xl:gap-6 shrink-0">
-            <Link href="/" className="flex items-center gap-3 lg:gap-2 xl:gap-4 shrink-0 hover:opacity-90 transition-opacity">
-              <img 
-                src="/assets/images/uiu_logo_tight.webp" 
-                alt="UIU" 
-                className={cn(
-                  "h-8 sm:h-10 lg:h-7 xl:h-10 w-auto max-w-none transition-all duration-300",
-                  !isScrolled && "brightness-0 invert"
-                )} 
-              />
-              <div className={cn("w-px h-6 transition-colors duration-300", isScrolled ? "bg-slate-200" : "bg-white/20")}></div>
-              <img 
-                src="/assets/images/linkuiu_logo_tight.webp" 
-                alt="LinkedUIU" 
-                className={cn(
-                  "h-8 sm:h-10 lg:h-7 xl:h-10 w-auto max-w-none transition-all duration-300",
-                  !isScrolled && "brightness-0 invert"
-                )} 
-              />
+            {/* The university's name is black, so over the photo the logos stand on white. The ring takes no space, so nothing moves on scroll. */}
+            <Link href="/" className={cn("flex items-center gap-3 lg:gap-2 xl:gap-4 shrink-0 rounded-lg transition-shadow duration-300", !isScrolled && "bg-white ring-[10px] lg:ring-[6px] xl:ring-[10px] ring-white")}>
+              <img src="/assets/images/uiu_logo_tight.webp" alt="UIU" className="h-8 sm:h-10 lg:h-7 xl:h-10 w-auto max-w-none" />
+              <span className="w-px h-6 bg-slate-200" />
+              <img src="/assets/images/linkuiu_logo_tight.webp" alt="LinkedUIU" className="h-8 sm:h-10 lg:h-7 xl:h-10 w-auto max-w-none" />
             </Link>
 
             {/* Desktop Nav */}

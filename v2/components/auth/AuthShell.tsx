@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowLeft, Briefcase, MessageSquare, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 const BENEFITS = [
-  { icon: Users, title: "Alumni directory", text: "Find graduates by department, batch or company" },
-  { icon: Briefcase, title: "Jobs from alumni", text: "Apply to openings posted by verified alumni" },
-  { icon: MessageSquare, title: "Direct messages", text: "Ask for advice, a referral or a reunion" },
+  { title: "Alumni directory", text: "Find graduates by department, batch or company" },
+  { title: "Jobs from alumni", text: "Apply to openings posted by verified alumni" },
+  { title: "Direct messages", text: "Ask for advice, a referral or a reunion" },
 ];
 
 function Logo() {
@@ -34,14 +34,11 @@ export default function AuthShell({ headline, accent, title, subtitle, wide, chi
             <p className="text-4xl sm:text-5xl xl:text-6xl 2xl:text-7xl font-black tracking-tighter leading-[1.02]">
               {headline} <span className="block text-[#f97316]">{accent}</span>
             </p>
-            <ul className="hidden lg:grid gap-6 max-w-md">
-              {BENEFITS.map(({ icon: Icon, title: name, text }) => (
-                <li key={name} className="flex items-center gap-4">
-                  <span className="h-12 w-12 shrink-0 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[#f97316]"><Icon size={20} /></span>
-                  <span>
-                    <span className="block text-sm font-black tracking-tight">{name}</span>
-                    <span className="block text-sm font-medium text-slate-400 mt-0.5">{text}</span>
-                  </span>
+            <ul className="hidden lg:grid gap-7 max-w-md">
+              {BENEFITS.map(({ title: name, text }) => (
+                <li key={name} className="border-l-[3px] border-[#f97316] pl-5">
+                  <p className="text-lg font-bold tracking-tight leading-snug">{name}</p>
+                  <p className="text-[15px] font-medium text-slate-300 mt-1">{text}</p>
                 </li>
               ))}
             </ul>
